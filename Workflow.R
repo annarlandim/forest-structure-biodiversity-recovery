@@ -9,7 +9,7 @@
 
 renv::restore()          # Ensure package environment matches lockfile
 
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here")
+# if (!requireNamespace("here", quietly = TRUE)) install.packages("here")
 library(here)
 
 source(here("R", "Utils.R"))   # Load all custom functions
@@ -21,8 +21,10 @@ pkgs <- c(
   "stringr",
   "vegan", # shannon diversity for vvh calculation
   "BIOMASS", # above-ground biomass calculation
-  "psych" # PCAs
-)
+  "psych", # PCAs
+  "DescTools", # Winsorize
+  "iNEXT" # to rarify species diversity
+  )
 
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing)) install.packages(missing)
@@ -42,12 +44,17 @@ source(here("scripts", "01_exp_data_cleaning.R"))
 source(here("scripts", "02_exp_PCAs.R"))
 
 
-# 3. Modelling ----------------------------------------------------------------
+# 3. Preparing the response variables  -------------------------------
 
-source(here("scripts", "03_modelling.R"))
+source(here("scripts", "03_resp_data_cleaning.R"))
 
 
-# 4. Figures ------------------------------------------------------------------
+# 4. Modelling ----------------------------------------------------------------
+
+source(here("scripts", "04_modelling.R"))
+
+
+# 5. Figures ------------------------------------------------------------------
 
 source(here("scripts", "04_figures.R"))
 

@@ -2,7 +2,7 @@
 ## Explanatory data cleaning ##
 ###############################
 
-# Get the mean and variance of the explanatory variables
+# Get the mean and delta (Pellet and Valbuena 2025) of the explanatory variables
 # to run the PCAs
 
 # Raw data:
@@ -23,8 +23,11 @@ vvh <- read.csv("Data/Raw/Explanatory/Plot_data_SP4_ARL.csv")[, 1:8]
 str(vvh)
 
 ## Sub-canopy light derived from Solariscope measurements (Hausmann et al. 2026)
-scl <- read.csv2("Data/Raw/Explanatory/rawdata_TreM.csv")
+scl <- read.csv2("Data/Raw/Explanatory/Solariscope_All_Plots.csv")
 str(scl)
+
+scl_plots <- read.csv2("Data/Raw/Explanatory/Solariscopedaten_2023.csv")
+str(scl_plots)
 
 ## Vertical stratification (ENL),  vegetation density (MeanFRAC) and canopy height (Ehbrecht et al. 2026)
 ## took canopy height from Ehbrecht et al. 2026 because this info in Escobar et al. 2025 is used to estimate agb
@@ -66,6 +69,14 @@ v_vvh <- data.frame(Plot_ID = vvh_matrix$Plot_ID, sample = vvh_matrix$sample, vv
 str(v_vvh)
 
 ## Sub-canopy light derived from Solariscope measurements (Hausmann et al. 2026)
+
+v_scl <- scl %>%
+  mutate(filename = as.integer(sub("^0*(\\d+)_.*", "\\1", trimws(Name)))) %>%
+  left_join(scl_plots %>% select(Plot_ID, Mini_Plot, filename),
+            by = "filename") %>%
+  mutate(across(c(DSF, ISF, TSF, Opn, GapF), ~ as.numeric(gsub("%", "", .x)))) %>%
+  rename(sample = Name) %>%
+  select(Plot_ID, sample, TSF)
 
 ## Vertical stratification (ENL),  vegetation density (MeanFRAC) and canopy height
 ehb <- ehb %>%
@@ -180,33 +191,59 @@ agb <- agb %>% select(Plot_ID, agb)
 
 ## Variables bounds:
 
-### Lower-bounded variables (variables with minimum value, usually 0, but no maximum): 
+### Theoretically:
+
+#### Lower-bounded variables (variables with minimum value, usually 0, but no maximum): 
     # Lower bound in 0: agb, canopy height  
     # Lower bound in 1: enl (max would be total number of layers, so no true max), 
                       # mean.frac (min: 1 because one-dimensional line has fractal dimension = 1,
-                                  # not sure about max, but papers show different upper values)
+                                  # theoretical upper should be 2, but papers show upper values above 2)
 
-### Double-bounded variables (variables with both minimum and maximum values): 
+#### Double-bounded variables (variables with both minimum and maximum values): 
                       # vvh (min = 0, max = log(n strata), so log(8) = 2.079442)
 
-## Checking distributions:
+### Nico suggested using empirical bounds. I decided to go case-sensitive:
 
-### Gamma: lower-bounded at 0 (or any lower bound L), right-skewed
-### Beta: double-bounded betwee L and U. Flexible shape. 
-          # When the mean is near the centre of the range: more symmetric
-          # When the mean is near a boundary: skewed toward that boundary
-### Normal: unbounded in theory, but works as approximation for bounded variables when the mean is far from the boundaries
-            # symmetric, bell-shaped
+#### VVH: L = 0 (theoretical minimum, no vertical heterogeneity),
+        # U = ln(8) ≈ 2.079 (theoretical maximum of the VVH index, fully
+        # supported by empirical range of 0–2.04 across raw measurements)
+hist(v_vvh$vvh)
+range(v_vvh$vvh)
 
-hist(v_vvh$vvh) # 0 inflated because of active plots. considering as beta distributed
-hist(enl$enl) # normal
-hist(mfc$mean.frac) # right-skewed, gamma-like
-hist(cnh$canopy.height) # normal
-hist(agb$agb) # right-skewed, gamma-like, but very long tail! possible outliers?
+#### SCL: L = 0 (theoretical minimum, no light transmission),
+        # U = 100 (theoretical maximum, full light transmission — TSF is a
+        # percentage by definition)
+hist(v_scl$TSF)
+range(v_scl$TSF)
+
+#### ENL: L = 1 (theoretical minimum of the effective number of layers index),
+        # U = 23.87 (empirical maximum from raw measurements; no theoretical
+        # upper bound exists for ENL)
+hist(enl$enl)
+range(enl$enl)
+
+#### MeanFRAC: L = 1 (theoretical minimum of fractal dimension),
+            # U = 6.18 (empirical maximum from raw measurements; theoretical
+            # upper bound of 2 is exceeded in practice, likely due to 3D
+            # complexity of vegetation structure captured by the metric)
+hist(mfc$mean.frac) 
+range(mfc$mean.frac, na.rm = TRUE) 
+
+#### Canopy height: L = 0 (theoretical minimum, ground level),
+                  # U = 52 (empirical maximum from raw measurements)
+hist(cnh$canopy.height) 
+range(cnh$canopy.height) 
+
+#### AGB: L = 0 (theoretical minimum, no biomass),
+        # U = 0.946 (empirical maximum from raw measurements)
+hist(agb$agb)
+range(agb$agb) 
+
+#### So all considered double-bounded 
 
 ## Estimating mean and delta:
 
-v_vvh_summary <- v_vvh %>%
+vvh_summary <- v_vvh %>%
   group_by(Plot_ID) %>%
   summarise(
     mean_vvh  = mean(vvh, na.rm = TRUE),
@@ -214,12 +251,20 @@ v_vvh_summary <- v_vvh %>%
     delta_vvh = var_vvh / ((mean_vvh - 0) * (log(8) - mean_vvh))
   )
 
+scl_summary <- v_scl %>%
+  group_by(Plot_ID) %>%
+  summarise(
+    mean_scl  = mean(TSF, na.rm = TRUE),
+    var_scl   = var(TSF, na.rm = TRUE),
+    delta_scl = var_scl / ((mean_scl - 0) * (100 - mean_scl))
+  )
+
 enl_summary <- enl %>%
   group_by(Plot_ID) %>%
   summarise(
     mean_enl  = mean(enl, na.rm = TRUE),
     var_enl   = var(enl, na.rm = TRUE),
-    delta_enl = var_enl / (mean_enl - 1)
+    delta_enl = var_enl / ((mean_enl - 1) * (23.88 - mean_enl))
   )
 
 mfc_summary <- mfc %>%
@@ -227,7 +272,7 @@ mfc_summary <- mfc %>%
   summarise(
     mean_mfc  = mean(mean.frac, na.rm = TRUE),
     var_mfc   = var(mean.frac, na.rm = TRUE),
-    delta_mfc = var_mfc / (mean_mfc - 1)
+    delta_mfc = var_mfc / ((mean_mfc - 1) * (6.19 - mean_mfc))
   )
 
 cnh_summary <- cnh %>%
@@ -235,7 +280,7 @@ cnh_summary <- cnh %>%
   summarise(
     mean_cnh  = mean(canopy.height, na.rm = TRUE),
     var_cnh   = var(canopy.height, na.rm = TRUE),
-    delta_cnh = var_cnh / (mean_cnh - 0)
+    delta_cnh = var_cnh / ((mean_cnh - 0) * (52 - mean_cnh))
   )
 
 agb_summary <- agb %>%
@@ -243,13 +288,16 @@ agb_summary <- agb %>%
   summarise(
     mean_agb  = mean(agb, na.rm = TRUE),
     var_agb   = var(agb, na.rm = TRUE),
-    delta_agb = var_agb / (mean_agb - 0)
+    delta_agb = var_agb / ((mean_agb - 0) * (24.45 - mean_agb))
   )
 
-exp_data <- v_vvh_summary %>%
+## Save data
+
+exp_data <- vvh_summary %>%
+  left_join(scl_summary, by = "Plot_ID") %>%
   left_join(enl_summary, by = "Plot_ID") %>%
   left_join(mfc_summary, by = "Plot_ID") %>%
   left_join(cnh_summary, by = "Plot_ID") %>%
   left_join(agb_summary, by = "Plot_ID")
 
-write.csv(exp_data, file = "Data/Processed/exp_data.csv", row.names = F)
+# write.csv(exp_data, file = "Data/Processed/exp_data.csv", row.names = F)
