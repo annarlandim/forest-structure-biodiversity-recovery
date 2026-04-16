@@ -145,6 +145,8 @@ plot_pca_delta <- ggplot() +
         axis.ticks.y = element_blank())
 plot_pca_delta
 
+# Saving:
+
 # ggsave(here("Output/Figures/", "pca_mean.png"),
 #        plot = plot_pca_mean,
 #        width = 10, height = 8, dpi = 300)
@@ -159,3 +161,5 @@ plot_pca_delta
 #   mean_loadings  = mean_loadings,
 #   delta_loadings  = delta_loadings
 # ), here("Data/Processed/", "pca_outputs.rds"))
+
+# saveRDS(list(mean_index = mean_index, delta_index = delta_index), here("Data/Processed/", "pca_indexes.rds"))

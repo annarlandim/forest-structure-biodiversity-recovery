@@ -22,8 +22,7 @@ pkgs <- c(
   "vegan", # shannon diversity for vvh calculation
   "BIOMASS", # above-ground biomass calculation
   "psych", # PCAs
-  "DescTools", # Winsorize
-  "iNEXT" # to rarify species diversity
+  "DescTools" # Winsorize
   )
 
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
@@ -51,7 +50,7 @@ source(here("scripts", "03_resp_data_cleaning.R"))
 
 # 4. Modelling ----------------------------------------------------------------
 
-source(here("scripts", "04_modelling.R"))
+source(here("scripts", "04_SEMs.R"))
 
 
 # 5. Figures ------------------------------------------------------------------
