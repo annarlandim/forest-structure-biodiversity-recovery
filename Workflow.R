@@ -19,11 +19,13 @@ pkgs <- c(
   "tidyr",
   "ggplot2",
   "stringr",
-  "vegan", # shannon diversity for vvh calculation
+  "vegan", 
   "BIOMASS", # above-ground biomass calculation
   "psych", # PCAs
-  "DescTools" # Winsorize
-  )
+  "DescTools", # Winsorize
+  "brms", # SEMs
+  "car", # vif to check correlation
+  "GGally")
 
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing)) install.packages(missing)

@@ -1,0 +1,846 @@
+"Plot_ID","Species","Abundance","Group","Author","Treatment","Regeneration_year","Succession","Gradient","T_abundance","abundance"
+"CA62","CA62_",0,"Seedlings2","B. Obando","active cacao",NA,0,1,0,NA
+"CA62","Ochroma pyramidale",1,"Seedlings2","B. Obando","active cacao",NA,0,1,4,25
+"CA62","Pourouma bicolor",1,"Seedlings2","B. Obando","active cacao",NA,0,1,4,25
+"CA63","Brosimum utile",2,"Seedlings2","B. Obando","active cacao",NA,0,1,29,7
+"CA63","Cecropia sp",2,"Seedlings2","B. Obando","active cacao",NA,0,1,2,100
+"CA63","Psycotria",1,"Seedlings2","B. Obando","active cacao",NA,0,1,1,100
+"CA63","Theobroma cacao",17,"Seedlings2","B. Obando","active cacao",NA,0,1,151,11
+"CA64","Alchornea grandis",5,"Seedlings2","B. Obando","active cacao",NA,0,1,5,100
+"CA64","CA64_Sp1",1,"Seedlings2","B. Obando","active cacao",NA,0,1,1,100
+"CR02","Caryocar cf glabrum",1,"Seedlings2","B. Obando","cacao regeneration",2015,8,6,5,20
+"CR02","Fabaceae",1,"Seedlings2","B. Obando","cacao regeneration",2015,8,6,1,100
+"CR02","Ochroma pyramidale",1,"Seedlings2","B. Obando","cacao regeneration",2015,8,6,4,25
+"CR02","Ocotea cf cerna",1,"Seedlings2","B. Obando","cacao regeneration",2015,8,6,1,100
+"CR02","Theobroma cacao",21,"Seedlings2","B. Obando","cacao regeneration",2015,8,6,151,14
+"CR04","CR04_Sp4",2,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,2,100
+"CR04","CR04_Sp5",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,1,100
+"CR04","Cecropia insignis",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,35,3
+"CR04","Endlicheria sp1",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,1,100
+"CR04","Fabaceae sp1",2,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,2,100
+"CR04","Inga chocoensis",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,60,2
+"CR04","Inga spectabilis",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,38,3
+"CR04","Inga venusta",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,3,33
+"CR04","Miconia brevitheca",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,1,100
+"CR04","Pourouma minor",3,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,4,75
+"CR04","Prestoea ensiformis",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,50,2
+"CR04","Tetrorchidium sp",1,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,1,100
+"CR04","Theobroma cacao",39,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,151,26
+"CR04","Wettinia quinaria",77,"Seedlings2","B. Obando","cacao regeneration",2002,21,12,440,18
+"CR05","Allophylus punctatus",1,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,3,33
+"CR05","Bactris setulosa",1,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,48,2
+"CR05","CR05_Sp3",10,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,10,100
+"CR05","CR05_Sp4",4,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,4,100
+"CR05","CR05_Sp7",9,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,9,100
+"CR05","Guatteria sp1",1,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,8,12
+"CR05","Inga oerstediana",37,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,37,100
+"CR05","Inga pezizifera",1,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,156,1
+"CR05","Ochroma pyramidale",1,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,4,25
+"CR05","Palicourea sp2",1,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,41,2
+"CR05","Theobroma cacao",22,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,151,15
+"CR05","Wettinia quinaria",5,"Seedlings2","B. Obando","cacao regeneration",2011,12,9,440,1
+"CR06","Allophylus floribundus",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,18,6
+"CR06","Bactris setulosa",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,48,2
+"CR06","CR06_Sp4",24,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,24,100
+"CR06","Coussarea sp",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,2,50
+"CR06","Cupania americana",3,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,10,30
+"CR06","Fusispermum minutiflorum",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,1,100
+"CR06","Inga edulis",11,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,22,50
+"CR06","Inga jinicuil",4,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,6,67
+"CR06","Inga pezizifera",19,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,156,12
+"CR06","Inga silanchensis",33,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,53,62
+"CR06","Miconia conocuatrecasii",2,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,2,100
+"CR06","Piper crassinervium",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,11,9
+"CR06","Poulsenia armata",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,1,100
+"CR06","Prestoea ensiformis",9,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,50,18
+"CR06","Rubiaceae sp3",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,1,100
+"CR06","Rubiaceae sp4",3,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,3,100
+"CR06","Sorocea sp",2,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,2,100
+"CR06","Theobroma cacao",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,151,1
+"CR06","Wettinia quinaria",1,"Seedlings2","B. Obando","cacao regeneration",1990,33,17,440,0
+"CR09","Acalypha diversifolia",37,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,43,86
+"CR09","Apeiba membranacea",2,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,11,18
+"CR09","Arecaceae sp1",6,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,6,100
+"CR09","CR09_Sp12",1,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,1,100
+"CR09","CR09_Sp2",1,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,1,100
+"CR09","CR09_Sp5",3,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,3,100
+"CR09","Cecropia hispidissima",5,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,52,10
+"CR09","Ochroma pyramidale",1,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,4,25
+"CR09","Theobroma cacao",15,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,151,10
+"CR09","Trema micrantha",37,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,53,70
+"CR09","Vernonanthura patens",5,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,6,83
+"CR09","Virola elongata",3,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,4,75
+"CR09","liana_Sp10",2,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,2,100
+"CR09","liana_Sp11",1,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,1,100
+"CR09","liana_Sp8",1,"Seedlings2","B. Obando","cacao regeneration",2017,6,5,1,100
+"CR10","Bactris setulosa",22,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,48,46
+"CR10","Banara guianensis",1,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,8,12
+"CR10","CR10_Sp13",2,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,2,100
+"CR10","CR10_Sp6",2,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,2,100
+"CR10","Faramea sp",3,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,6,50
+"CR10","Inga acuminata",2,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,18,11
+"CR10","Inga chocoensis",8,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,60,13
+"CR10","Inga edulis",1,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,22,5
+"CR10","Naucleopsis naga",2,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,2,100
+"CR10","Pholidostachys dactyloides",8,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,17,47
+"CR10","Prestoea acuminata",3,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,23,13
+"CR10","Prestoea ensiformis",1,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,50,2
+"CR10","Tetrorchidium andinum",1,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,1,100
+"CR10","Turpinia occidentalis cf",4,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,4,100
+"CR10","Wettinia quinaria",26,"Seedlings2","B. Obando","cacao regeneration",1999,24,14,440,6
+"CR11","Bactris setulosa",15,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,48,31
+"CR11","CR11_Sp10",6,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,6,100
+"CR11","Capparidastrum sp",1,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,1,100
+"CR11","Cecropia hispidissima",1,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,52,2
+"CR11","Guatteria cf pittieri",1,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,1,100
+"CR11","Inga acuminata",1,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,18,6
+"CR11","Inga sp4",1,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,1,100
+"CR11","Inga thibaudiana",43,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,43,100
+"CR11","Matisia aff caldasiana",1,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,1,100
+"CR11","Myrtaceae sp",2,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,2,100
+"CR11","Otoba gracilipes",2,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,4,50
+"CR11","Prestoea ensiformis",6,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,50,12
+"CR11","Protium ecuadoriensis",7,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,7,100
+"CR11","Solanaceae sp1",2,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,2,100
+"CR11","Wettinia quinaria",10,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,440,2
+"CR11","liana_Sp14",4,"Seedlings2","B. Obando","cacao regeneration",2000,23,13,4,100
+"CR13","Acalypha diversifolia",6,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,43,14
+"CR13","Banara guianensis",3,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,8,38
+"CR13","CR13_Sp4",6,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,6,100
+"CR13","CR13_Sp5",1,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,1,100
+"CR13","Inga silanchensis",1,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,53,2
+"CR13","Inga spectabilis",1,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,38,3
+"CR13","Moraceae sp2",1,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,1,100
+"CR13","Poulseria armata",1,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,1,100
+"CR13","Theobroma cacao",31,"Seedlings2","B. Obando","cacao regeneration",2022,1,2,151,21
+"CR14","Bactris setulosa",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,48,2
+"CR14","CR14_Sp10",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,1,100
+"CR14","CR14_Sp11",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,1,100
+"CR14","CR14_Sp3",3,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,3,100
+"CR14","CR14_Sp7",2,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,2,100
+"CR14","CR14_Sp8",5,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,5,100
+"CR14","CR14_Sp9",9,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,9,100
+"CR14","Cecropia garciae",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,1,100
+"CR14","Coussarea sp",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,2,50
+"CR14","Cybianthus sp",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,1,100
+"CR14","Erythroxylum patens",2,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,2,100
+"CR14","Inga silanchensis",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,53,2
+"CR14","Inga spectabilis",2,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,38,5
+"CR14","Pourouma guianensis",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,49,2
+"CR14","Prestoea acuminata",6,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,23,26
+"CR14","Socratea exorrhiza",7,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,41,17
+"CR14","Trophis racemosa",1,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,1,100
+"CR14","Vismia baccifera",5,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,7,71
+"CR14","Wettinia quinaria",38,"Seedlings2","B. Obando","cacao regeneration",1985,38,19,440,9
+"OG38","Banara guianensis",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,8,25
+"OG38","Coccoloba obovata",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG38","Faramea sp",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,6,50
+"OG38","Inga chocoensis",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,60,2
+"OG38","Inga pezizifera",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,156,1
+"OG38","OG38_Sp10",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG38","OG38_Sp3",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG38","OG38_Sp4",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG38","OG38_Sp5",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG38","OG38_Sp8",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG38","Pourouma minor",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,4,25
+"OG38","Socratea exorrhiza",7,"Seedlings2","B. Obando","old-growth forest",NA,50,20,41,17
+"OG38","Swartzia haughtii",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,33
+"OG38","Symphonia globulifera",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,50
+"OG38","Theobroma cacao",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,151,1
+"OG38","Virola elongata",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,4,25
+"OG38","Wettinia quinaria",34,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,8
+"OG39","Allophylus punctatus",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,33
+"OG39","Coussapoa villosa",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG39","Erythroxylum gracilipes",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,40
+"OG39","Fabacea sp3",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG39","Inga acuminata",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,18,17
+"OG39","Inga chocoensis",26,"Seedlings2","B. Obando","old-growth forest",NA,50,20,60,43
+"OG39","Meliosma sp",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG39","OG39_Sp8",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG39","OG39_Sp9",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,100
+"OG39","Prestoea acuminata",6,"Seedlings2","B. Obando","old-growth forest",NA,50,20,23,26
+"OG39","Prestoea ensiformis",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,50,6
+"OG39","Vochysia macrophylla",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,16,19
+"OG39","Wettinia quinaria",48,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,11
+"OG41","Andira taurotesticulata",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,100
+"OG41","Banara guianensis",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,8,12
+"OG41","Casitlla elastica",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","Castilla elastica",8,"Seedlings2","B. Obando","old-growth forest",NA,50,20,8,100
+"OG41","Clarisia biflora",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,100
+"OG41","Gustavia dodsonii",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","Hieronyma alchorneoides",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG41","Inga lallensis",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","Iriartea deltoidea",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,54,7
+"OG41","Matisia sp",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,4,100
+"OG41","OG41_Sp12",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","OG41_Sp15",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","OG41_Sp16",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG41","OG41_Sp18",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","OG41_Sp2",32,"Seedlings2","B. Obando","old-growth forest",NA,50,20,32,100
+"OG41","OG41_Sp3",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","OG41_Sp5",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG41","OG41_Sp6",15,"Seedlings2","B. Obando","old-growth forest",NA,50,20,15,100
+"OG41","OG41_Sp8",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","Ocotea sp",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG41","Otoba gracilipes",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,4,50
+"OG41","Pterocarpus rohrii",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,67
+"OG41","Socratea exorrhiza",7,"Seedlings2","B. Obando","old-growth forest",NA,50,20,41,17
+"OG41","Swartzia haughtii",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,67
+"OG41","Tabernaemontana amygdalifolia",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG41","Wettinia quinaria",19,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,4
+"OG41","Zanthoxylum sp",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG41","liana_Sp17",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG42","Aegiphila alba",7,"Seedlings2","B. Obando","old-growth forest",NA,50,20,7,100
+"OG42","Apeiba membranacea",9,"Seedlings2","B. Obando","old-growth forest",NA,50,20,11,82
+"OG42","Brosimum aff guianense",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG42","Cecropia insignis",18,"Seedlings2","B. Obando","old-growth forest",NA,50,20,35,51
+"OG42","Cupania americana",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,10,40
+"OG42","Exarata chocoensis",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG42","Inga nobilis",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG42","Inga pezizifera",23,"Seedlings2","B. Obando","old-growth forest",NA,50,20,156,15
+"OG42","Inga spectabilis",23,"Seedlings2","B. Obando","old-growth forest",NA,50,20,38,61
+"OG42","Iriartea deltoidea",30,"Seedlings2","B. Obando","old-growth forest",NA,50,20,54,56
+"OG42","OG42_Sp10",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG42","OG42_Sp12",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,100
+"OG42","OG42_Sp14",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG42","Oenocarpus bataua",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,8,12
+"OG42","Otoba novogranatensis",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,7,57
+"OG42","Perebea xanthochyma",16,"Seedlings2","B. Obando","old-growth forest",NA,50,20,17,94
+"OG42","Posoqueria maxima",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,100
+"OG42","Pourouma guianensis",26,"Seedlings2","B. Obando","old-growth forest",NA,50,20,49,53
+"OG42","Prestoea acuminata",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,23,9
+"OG42","Sapindaceae",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG42","Wettinia quinaria",16,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,4
+"OG45","Annona duckei",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,67
+"OG45","Bactris setulosa",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,48,2
+"OG45","Cecropia insignis",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,35,6
+"OG45","Chrysophyllum venezuelanense",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG45","Eschweilera caudiculata",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,4,100
+"OG45","Inga jinicuil",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,6,33
+"OG45","Inga pezizifera",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,156,2
+"OG45","Inga spectabilis",6,"Seedlings2","B. Obando","old-growth forest",NA,50,20,38,16
+"OG45","OG45_Sp2",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG45","OG45_Sp4",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG45","OG45_Sp7",7,"Seedlings2","B. Obando","old-growth forest",NA,50,20,7,100
+"OG45","Prestoea ensiformis",13,"Seedlings2","B. Obando","old-growth forest",NA,50,20,50,26
+"OG45","Sapindaceae (bejuco)",8,"Seedlings2","B. Obando","old-growth forest",NA,50,20,8,100
+"OG45","Socratea exorrhiza",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,41,2
+"OG45","Virola pavonis",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,80
+"OG45","Wettinia quinaria",8,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,2
+"OG46","Dussia lehmanii",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG46","Garcinia madruno",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG46","Gesneriaceae sp",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,4,100
+"OG46","Heisteria acuminata",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG46","Hirtella racemosa",9,"Seedlings2","B. Obando","old-growth forest",NA,50,20,9,100
+"OG46","Inga acuminata",8,"Seedlings2","B. Obando","old-growth forest",NA,50,20,18,44
+"OG46","Inga edulis",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,22,5
+"OG46","Inga sp3",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG46","Mabea occidentalis",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG46","Macrolobium sp",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,100
+"OG46","Naucleopsis ulei",25,"Seedlings2","B. Obando","old-growth forest",NA,50,20,38,66
+"OG46","OG46_Sp10",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG46","OG46_Sp9",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG46","Passiflora sp1",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG46","Prestoea ensiformis",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,50,4
+"OG46","Wettinia quinaria",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,1
+"OG46","Ziziphus cinnamomum",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,7,43
+"OG49","Anaxagorea crassipetala",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,100
+"OG49","Brosimum utile",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,29,14
+"OG49","Gesneriaceae sp2",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG49","Huberodendron patinoi",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG49","Inga pezizifera",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,156,1
+"OG49","Inga stenoptera",9,"Seedlings2","B. Obando","old-growth forest",NA,50,20,24,38
+"OG49","Iriartea deltoidea",16,"Seedlings2","B. Obando","old-growth forest",NA,50,20,54,30
+"OG49","Naucleopsis ulei",13,"Seedlings2","B. Obando","old-growth forest",NA,50,20,38,34
+"OG49","Nectandra guadaripo",10,"Seedlings2","B. Obando","old-growth forest",NA,50,20,10,100
+"OG49","OG49_Sp12",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG49","OG49_Sp18",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG49","OG49_Sp4",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG49","OG49_Sp5",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,100
+"OG49","Otoba novogranatensis",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,7,14
+"OG49","Perebea xanthochyma",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,17,6
+"OG49","Pourouma guianensis",22,"Seedlings2","B. Obando","old-growth forest",NA,50,20,49,45
+"OG49","Prestoea ensiformis",13,"Seedlings2","B. Obando","old-growth forest",NA,50,20,50,26
+"OG49","Socratea exorrhiza",5,"Seedlings2","B. Obando","old-growth forest",NA,50,20,41,12
+"OG49","Symphonia globulifera",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,50
+"OG49","Wettinia quinaria",15,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,3
+"OG49","Ziziphus cinnamomum",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,7,57
+"OG52","Allophylus floribundus",17,"Seedlings2","B. Obando","old-growth forest",NA,50,20,18,94
+"OG52","Annona duckei",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,33
+"OG52","Annona sp",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,1,100
+"OG52","Brosimum utile",23,"Seedlings2","B. Obando","old-growth forest",NA,50,20,29,79
+"OG52","Calyptranthes speciosa",19,"Seedlings2","B. Obando","old-growth forest",NA,50,20,19,100
+"OG52","Caryocar cf glabrum",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,5,80
+"OG52","Cupania americana",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,10,10
+"OG52","Inga pezizifera",34,"Seedlings2","B. Obando","old-growth forest",NA,50,20,156,22
+"OG52","Inga silanchensis",17,"Seedlings2","B. Obando","old-growth forest",NA,50,20,53,32
+"OG52","Inga spectabilis",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,38,8
+"OG52","Inga stenoptera",15,"Seedlings2","B. Obando","old-growth forest",NA,50,20,24,62
+"OG52","OG52_Sp10",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,100
+"OG52","OG52_Sp11",6,"Seedlings2","B. Obando","old-growth forest",NA,50,20,6,100
+"OG52","OG52_Sp15",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,100
+"OG52","OG52_Sp18",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG52","OG52_Sp6",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,100
+"OG52","Oenocarpus bataua",7,"Seedlings2","B. Obando","old-growth forest",NA,50,20,8,88
+"OG52","Prestoea acuminata",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,23,13
+"OG52","Pterocarpus rohrii",1,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,33
+"OG52","Rubiaceae sp1",3,"Seedlings2","B. Obando","old-growth forest",NA,50,20,3,100
+"OG52","Rubiaceae sp2",2,"Seedlings2","B. Obando","old-growth forest",NA,50,20,2,100
+"OG52","Socratea exorrhiza",4,"Seedlings2","B. Obando","old-growth forest",NA,50,20,41,10
+"OG52","Tapirira guianensis",82,"Seedlings2","B. Obando","old-growth forest",NA,50,20,82,100
+"OG52","Wettinia quinaria",16,"Seedlings2","B. Obando","old-growth forest",NA,50,20,440,4
+"PA54","Cordia alliadora",2,"Seedlings2","B. Obando","active pasture",NA,0,1,2,100
+"PA55","Acalypha diversifolia",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Aegiphila alba",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Alchornea grandis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Alchornea triplinervia",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Allophylus floribundus",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Allophylus punctatus",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Anaxagorea crassipetala",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Andira taurotesticulata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Annona duckei",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Annona sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Apeiba membranacea",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Arecaceae sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Bactris setulosa",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Bahuinia guianensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Banara guianensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Bauhinia glabra",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Brosimum aff guianense",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Brosimum utile",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CA62_",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CA64_Sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR04_Sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR04_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR05_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR05_Sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR05_Sp7",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR06_Sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR09_Sp12",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR09_Sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR09_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR10_Sp13",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR10_Sp6",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR11_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR13_Sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR13_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR14_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR14_Sp11",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR14_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR14_Sp7",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR14_Sp8",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","CR14_Sp9",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Calyptranthes speciosa",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Capparidastrum sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Carapa guianensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Caryocar cf glabrum",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Casitlla elastica",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Castilla elastica",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Cecropia garciae",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Cecropia hispidissima",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Cecropia insignis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Cecropia sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Chrysophyllum venezuelanense",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Clarisia biflora",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Coccoloba obovata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Cordia alliadora",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Coussapoa villosa",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Coussarea sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Croton lechmani",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Cupania americana",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Cybianthus sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Dussia lehmanii",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Endlicheria sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Erythroxylum gracilipes",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Erythroxylum patens",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Eschweilera caudiculata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Exarata chocoensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Fabacea sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Fabaceae",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Fabaceae sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Fabaceae sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Faramea sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Fusispermum minutiflorum",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Garcinia madruno",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Garnicia madruno",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Gesneriaceae sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Gesneriaceae sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Guatteria cf pittieri",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Guatteria sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Gustavia dodsonii",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Heisteria acuminata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Hieronyma alchorneoides",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Hirtella mutisii",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Hirtella racemosa",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Huberodendron patinoi",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga acuminata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga chocoensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga edulis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga jinicuil",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga lallensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga nobilis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga oerstediana",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga pezizifera",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga silanchensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga spectabilis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga stenoptera",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga thibaudiana",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Inga venusta",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Iriartea deltoidea",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Lecythis sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Mabea occidentalis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Macrolobium sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Malvaceae",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Matisia aff caldasiana",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Matisia sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Meliosma sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Miconia brevitheca",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Miconia conocuatrecasii",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Moraceae sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Myriocarpa stipilata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Myrtaceae sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Naucleopsis naga",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Naucleopsis ulei",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Nectandra guadaripo",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG38_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG38_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG38_Sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG38_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG38_Sp8",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG39_Sp8",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG39_Sp9",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp12",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp15",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp16",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp18",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp6",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG41_Sp8",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG42_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG42_Sp12",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG42_Sp14",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG45_Sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG45_Sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG45_Sp7",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG46_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG46_Sp9",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG49_Sp12",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG49_Sp18",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG49_Sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG49_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG52_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG52_Sp11",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG52_Sp15",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG52_Sp18",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","OG52_Sp6",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Ochroma pyramidale",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Ocotea cf cerna",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Ocotea sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Oenocarpus bataua",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Otoba gracilipes",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Otoba novogranatensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PA57_",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR21_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR21_Sp9",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR22_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR22_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR22_Sp9",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR23_",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR26_Sp12",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR26_Sp14",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR26_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR31_Sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR31_Sp12",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR31_Sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR31_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR31_Sp8",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR34_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR34_Sp5",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR34_Sp6",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR34_Sp7",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR36_Sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR36_Sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","PR36_Sp7",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Palicourea sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Palicourea sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Passiflora sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Pentagonia macrophylla",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Perebea sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Perebea xanthochyma",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Pholidostachys dactyloides",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Piper crassinervium",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Posoqueria maxima",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Poulsenia armata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Poulseria armata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Pourouma bicolor",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Pourouma guianensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Pourouma minor",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Pourouma sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Prestoea acuminata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Prestoea ensiformis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Protium ecuadoriensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Psycotria",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Pterocarpus rohrii",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Rubiaceae sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Rubiaceae sp2",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Rubiaceae sp3",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Rubiaceae sp4",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Sapindaceae",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Sapindaceae (bejuco)",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Sapium laurifolium",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Saurauia sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Socratea exorrhiza",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Solanaceae sp1",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Sorocea sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Swartzia haughtii",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Symphonia globulifera",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Tabernaemontana amygdalifolia",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Tabernaemontana sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Tapirira guianensis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Tetrorchidium andinum",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Tetrorchidium sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Theobroma cacao",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Trema micrantha",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Trophis racemosa",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Turpinia occidentalis cf",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Vernonanthura patens",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Virola elongata",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Virola pavonis",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Vismia baccifera",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Vochysia macrophylla",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Wettinia quinaria",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Xylosma aff tessmannii",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Zanthoxylum sp",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","Ziziphus cinnamomum",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","liana_Sp10",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","liana_Sp11",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","liana_Sp14",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","liana_Sp17",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA55","liana_Sp8",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,0
+"PA57","PA57_",0,"Seedlings2","B. Obando","active pasture",NA,0,1,0,NA
+"PR19","Cecropia hispidissima",7,"Seedlings2","B. Obando","pasture regeneration",2017,6,5,52,13
+"PR19","Cecropia insignis",14,"Seedlings2","B. Obando","pasture regeneration",2017,6,5,35,40
+"PR21","Erythroxylum gracilipes",3,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,5,60
+"PR21","Hirtella mutisii",4,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,4,100
+"PR21","Inga chocoensis",6,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,60,10
+"PR21","Inga sp5",2,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,2,100
+"PR21","Inga venusta",2,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,3,67
+"PR21","Lecythis sp",3,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,3,100
+"PR21","PR21_Sp3",15,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,15,100
+"PR21","PR21_Sp9",1,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,1,100
+"PR21","Pholidostachys dactyloides",9,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,17,53
+"PR21","Theobroma cacao",2,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,151,1
+"PR21","Wettinia quinaria",62,"Seedlings2","B. Obando","pasture regeneration",1987,36,18,440,14
+"PR22","Allophylus punctatus",1,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,3,33
+"PR22","Bactris setulosa",1,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,48,2
+"PR22","Bahuinia guianensis",6,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,6,100
+"PR22","Bauhinia glabra",1,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,1,100
+"PR22","Fabaceae sp2",4,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,4,100
+"PR22","Guatteria sp1",7,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,8,88
+"PR22","Inga pezizifera",3,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,156,2
+"PR22","Iriartea deltoidea",4,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,54,7
+"PR22","Malvaceae",1,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,1,100
+"PR22","PR22_Sp3",1,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,1,100
+"PR22","PR22_Sp5",9,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,9,100
+"PR22","PR22_Sp9",1,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,1,100
+"PR22","Palicourea sp2",3,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,41,7
+"PR22","Piper crassinervium",10,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,11,91
+"PR22","Theobroma cacao",2,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,151,1
+"PR22","Vismia baccifera",1,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,7,14
+"PR22","Xylosma aff tessmannii",2,"Seedlings2","B. Obando","pasture regeneration",2011,12,9,3,67
+"PR23","PR23_",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,NA
+"PR26","Alchornea triplinervia",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,1,100
+"PR26","Banara guianensis",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,8,12
+"PR26","Cecropia hispidissima",29,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,52,56
+"PR26","Cupania americana",2,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,10,20
+"PR26","Garnicia madruno",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,1,100
+"PR26","Inga chocoensis",6,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,60,10
+"PR26","Inga edulis",9,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,22,41
+"PR26","Inga pezizifera",48,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,156,31
+"PR26","Myriocarpa stipilata",3,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,3,100
+"PR26","PR26_Sp12",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,1,100
+"PR26","PR26_Sp14",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,1,100
+"PR26","PR26_Sp3",8,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,8,100
+"PR26","Palicourea sp1",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,1,100
+"PR26","Palicourea sp2",37,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,41,90
+"PR26","Pentagonia macrophylla",9,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,9,100
+"PR26","Perebea sp",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,1,100
+"PR26","Pourouma bicolor",3,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,4,75
+"PR26","Sapium laurifolium",7,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,7,100
+"PR26","Vochysia macrophylla",13,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,16,81
+"PR26","Xylosma aff tessmannii",1,"Seedlings2","B. Obando","pasture regeneration",1995,28,16,3,33
+"PR31","Bactris setulosa",5,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,48,10
+"PR31","Inga acuminata",4,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,18,22
+"PR31","Inga pezizifera",20,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,156,13
+"PR31","Inga silanchensis",1,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,53,2
+"PR31","Inga spectabilis",2,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,38,5
+"PR31","Otoba novogranatensis",2,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,7,29
+"PR31","PR31_Sp1",14,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,14,100
+"PR31","PR31_Sp12",1,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,1,100
+"PR31","PR31_Sp2",2,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,2,100
+"PR31","PR31_Sp3",2,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,2,100
+"PR31","PR31_Sp8",1,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,1,100
+"PR31","Prestoea ensiformis",2,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,50,4
+"PR31","Saurauia sp",1,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,1,100
+"PR31","Socratea exorrhiza",2,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,41,5
+"PR31","Tabernaemontana sp",1,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,1,100
+"PR31","Trema micrantha",1,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,53,2
+"PR31","Virola pavonis",1,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,5,20
+"PR31","Wettinia quinaria",3,"Seedlings2","B. Obando","pasture regeneration",2007,16,11,440,1
+"PR33","Acalypha diversifolia",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Aegiphila alba",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Alchornea grandis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Alchornea triplinervia",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Allophylus floribundus",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Allophylus punctatus",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Anaxagorea crassipetala",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Andira taurotesticulata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Annona duckei",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Annona sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Apeiba membranacea",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Arecaceae sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Bactris setulosa",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Bahuinia guianensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Banara guianensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Bauhinia glabra",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Brosimum aff guianense",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Brosimum utile",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CA62_",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CA64_Sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR04_Sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR04_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR05_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR05_Sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR05_Sp7",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR06_Sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR09_Sp12",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR09_Sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR09_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR10_Sp13",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR10_Sp6",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR11_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR13_Sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR13_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR14_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR14_Sp11",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR14_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR14_Sp7",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR14_Sp8",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","CR14_Sp9",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Calyptranthes speciosa",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Capparidastrum sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Carapa guianensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Caryocar cf glabrum",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Casitlla elastica",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Castilla elastica",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Cecropia garciae",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Cecropia hispidissima",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Cecropia insignis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Cecropia sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Chrysophyllum venezuelanense",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Clarisia biflora",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Coccoloba obovata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Cordia alliadora",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Coussapoa villosa",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Coussarea sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Croton lechmani",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Cupania americana",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Cybianthus sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Dussia lehmanii",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Endlicheria sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Erythroxylum gracilipes",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Erythroxylum patens",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Eschweilera caudiculata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Exarata chocoensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Fabacea sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Fabaceae",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Fabaceae sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Fabaceae sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Faramea sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Fusispermum minutiflorum",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Garcinia madruno",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Garnicia madruno",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Gesneriaceae sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Gesneriaceae sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Guatteria cf pittieri",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Guatteria sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Gustavia dodsonii",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Heisteria acuminata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Hieronyma alchorneoides",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Hirtella mutisii",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Hirtella racemosa",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Huberodendron patinoi",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga acuminata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga chocoensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga edulis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga jinicuil",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga lallensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga nobilis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga oerstediana",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga pezizifera",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga silanchensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga spectabilis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga stenoptera",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga thibaudiana",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Inga venusta",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Iriartea deltoidea",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Lecythis sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Mabea occidentalis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Macrolobium sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Malvaceae",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Matisia aff caldasiana",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Matisia sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Meliosma sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Miconia brevitheca",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Miconia conocuatrecasii",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Moraceae sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Myriocarpa stipilata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Myrtaceae sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Naucleopsis naga",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Naucleopsis ulei",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Nectandra guadaripo",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG38_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG38_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG38_Sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG38_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG38_Sp8",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG39_Sp8",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG39_Sp9",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp12",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp15",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp16",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp18",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp6",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG41_Sp8",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG42_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG42_Sp12",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG42_Sp14",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG45_Sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG45_Sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG45_Sp7",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG46_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG46_Sp9",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG49_Sp12",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG49_Sp18",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG49_Sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG49_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG52_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG52_Sp11",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG52_Sp15",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG52_Sp18",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","OG52_Sp6",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Ochroma pyramidale",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Ocotea cf cerna",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Ocotea sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Oenocarpus bataua",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Otoba gracilipes",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Otoba novogranatensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PA57_",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR21_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR21_Sp9",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR22_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR22_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR22_Sp9",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR23_",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR26_Sp12",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR26_Sp14",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR26_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR31_Sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR31_Sp12",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR31_Sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR31_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR31_Sp8",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR34_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR34_Sp5",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR34_Sp6",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR34_Sp7",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR36_Sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR36_Sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","PR36_Sp7",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Palicourea sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Palicourea sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Passiflora sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Pentagonia macrophylla",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Perebea sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Perebea xanthochyma",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Pholidostachys dactyloides",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Piper crassinervium",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Posoqueria maxima",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Poulsenia armata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Poulseria armata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Pourouma bicolor",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Pourouma guianensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Pourouma minor",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Pourouma sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Prestoea acuminata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Prestoea ensiformis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Protium ecuadoriensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Psycotria",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Pterocarpus rohrii",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Rubiaceae sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Rubiaceae sp2",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Rubiaceae sp3",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Rubiaceae sp4",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Sapindaceae",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Sapindaceae (bejuco)",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Sapium laurifolium",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Saurauia sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Socratea exorrhiza",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Solanaceae sp1",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Sorocea sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Swartzia haughtii",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Symphonia globulifera",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Tabernaemontana amygdalifolia",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Tabernaemontana sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Tapirira guianensis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Tetrorchidium andinum",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Tetrorchidium sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Theobroma cacao",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Trema micrantha",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Trophis racemosa",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Turpinia occidentalis cf",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Vernonanthura patens",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Virola elongata",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Virola pavonis",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Vismia baccifera",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Vochysia macrophylla",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Wettinia quinaria",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Xylosma aff tessmannii",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Zanthoxylum sp",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","Ziziphus cinnamomum",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","liana_Sp10",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","liana_Sp11",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","liana_Sp14",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","liana_Sp17",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR33","liana_Sp8",0,"Seedlings2","B. Obando","pasture regeneration",2022,1,2,0,0
+"PR34","Bactris setulosa",1,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,48,2
+"PR34","Carapa guianensis",1,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,1,100
+"PR34","Inga chocoensis",12,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,60,20
+"PR34","Inga pezizifera",1,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,156,1
+"PR34","PR34_Sp10",1,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,1,100
+"PR34","PR34_Sp5",1,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,1,100
+"PR34","PR34_Sp6",2,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,2,100
+"PR34","PR34_Sp7",1,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,1,100
+"PR34","Pourouma sp",1,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,1,100
+"PR34","Socratea exorrhiza",8,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,41,20
+"PR34","Wettinia quinaria",57,"Seedlings2","B. Obando","pasture regeneration",1985,38,19,440,13
+"PR36","Cecropia hispidissima",10,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,52,19
+"PR36","Croton lechmani",1,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,1,100
+"PR36","PR36_Sp1",2,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,2,100
+"PR36","PR36_Sp3",2,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,2,100
+"PR36","PR36_Sp7",1,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,1,100
+"PR36","Prestoea acuminata",3,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,23,13
+"PR36","Trema micrantha",15,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,53,28
+"PR36","Vernonanthura patens",1,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,6,17
+"PR36","Vismia baccifera",1,"Seedlings2","B. Obando","pasture regeneration",2014,9,7,7,14
