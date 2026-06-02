@@ -1,4 +1,21 @@
-.Rproj.user
+# Fitted model objects and processed model data (large, reproducible from scripts)
+Output/
+*.rds
+*.rda
+
+# Stan compiled binaries
+stan_tmp/
+stan_tmp_bats_rerun/
+*.dll
+
+# Logs
+*.log
+*.err
+
+# Claude Code working files
+.claude/
+
+# R noise
 .Rhistory
 .RData
-.Ruserdata
+.Rproj.user/

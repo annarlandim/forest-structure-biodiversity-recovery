@@ -242,6 +242,7 @@ legend("topright", c("gamma(2,0.5)", "gamma(1.5,0.5)"),
        col = c("blue","red"), lty = 1)
 
 #### Shape prior: mean^2/(var-mean)
+
 ### Ants:
 
 #### Full (All paths)
@@ -5673,8 +5674,1167 @@ bayes_R2(sdlngs_m4_r_rt)
 #### Dividing per legacy ####
 #############################
 
+data_pasture <- lapply(data_pasture, function(df) {
+  df %>%
+    mutate(R_RegTime_s = scale(R_RegTime)[,1],
+           PMeanIndex1_s  = scale(PMeanIndex1)[,1],
+           PDeltaIndex1_s = scale(PDeltaIndex1)[,1],
+           abundance_s   = scale(abundance)[,1])
+})
+
+data_cacao <- lapply(data_cacao, function(df) {
+  df %>%
+    mutate(R_RegTime_s = scale(R_RegTime)[,1],
+           CMeanIndex1_s  = scale(CMeanIndex1)[,1],
+           CDeltaIndex1_s = scale(CDeltaIndex1)[,1],
+           abundance_s   = scale(abundance)[,1])
+})
+
+
+#################
+#### PASTURE ####
+#################
+
+### Distributions and transformations
+
+# lapply(data_pasture, function(df) {
+#   par(mfrow = c(1,2))
+#   hist(df$abundance, main = unique(df$group), xlab = "abundance")
+#   hist(df$raw_rich,      main = unique(df$group), xlab = "richness")
+# }) # Ants have the same abundance and richness because abundance is actually detection
+
+### Overdispersion?
+lapply(data_pasture, function(df) {
+  c(mean_abund = mean(df$abundance),
+    var_abund  = var(df$abundance),
+    ratio_abund = var(df$abundance) / mean(df$abundance),
+    mean_rich  = mean(df$raw_rich),
+    var_rich   = var(df$raw_rich),
+    ratio_rich = var(df$raw_rich) / mean(df$raw_rich),
+    zeros_abund = mean(df$abundance == 0),
+    zeros_rich  = mean(df$raw_rich == 0))
+})
+
+#### Abundance:
+# Poisson: 
+# Negative binomial (overdispersed): 
+# NB + 0 inflated: 
+# Special cases: bacteria and nocturnal insects don't have true abundances, 
+# but actually sequence read counts from metabarcoding. "Abundance" family: lognormal
+
+#### Richness:
+# Poisson: 
+# Negative binomial (overdispersed): 
+# Nb + 0 inflated: 
+
+
+### Multicolinearity:
+
+lapply(data_pasture, function(df) cor(df$PMeanIndex1_s, df$PDeltaIndex1_s))
+lapply(data_pasture, function(df) cor(df$abundance_s, df$PDeltaIndex1_s))
+lapply(data_pasture, function(df) cor(df$PMeanIndex1_s, df$abundance_s))
+
+lapply(data_pasture, function(df) cor(df$PMeanIndex1_s, df$R_RegTime_s))
+lapply(data_pasture, function(df) cor(df$R_RegTime_s, df$PDeltaIndex1_s))
+lapply(data_pasture, function(df) cor(df$R_RegTime_s, df$abundance_s))
+
+##################################################################
+#### SEM with the pasture data set and non-standardized data: ####
+##################################################################
+
+### Ants:
+
+hist((data_pasture$ants$abundance))
+hist((data_pasture$ants$raw_rich))
+
+#### Full (All paths)
+
+ants_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = poisson())
+ants_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
+
+ants_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  # prior(gamma(4, 0.2), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich)#,
+  # prior(gamma(4, 0.2), class = shape, resp = rawrich)
+)
+ants_fit_full_p <- brm(
+  ants_bf_abun + ants_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ants, prior = ants_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(ants_fit_full_p)
+pp_check(ants_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Ants - Abundance")
+pp_check(ants_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Ants - Richness")
+pp_check(ants_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(ants_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+ants_fit_full_p <- add_criterion(ants_fit_full_p, "loo")
+
+ants_bf_rich_1    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = poisson())
+
+ants_m1_p <- brm(
+  ants_bf_abun + ants_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ants, prior = ants_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+ants_m1_p <- add_criterion(ants_m1_p, "loo")
+
+loo_compare(ants_fit_full_p, ants_m1_p)
+summary(ants_m1_p)
+
+ants_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = poisson())
+
+ants_m2_p <- brm(
+  ants_bf_abun + ants_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ants, prior = ants_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+ants_m2_p <- add_criterion(ants_m2_p, "loo")
+
+loo_compare(ants_fit_full_p, ants_m1_p, ants_m2_p)
+summary(ants_m2_p)
+
+ants_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = poisson())
+
+ants_m3_p <- brm(
+  ants_bf_abun_1 + ants_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ants, prior = ants_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+ants_m3_p <- add_criterion(ants_m3_p, "loo")
+
+loo_compare(ants_fit_full_p, ants_m1_p, ants_m2_p, ants_m3_p)
+summary(ants_m3_p)
+bayes_R2(ants_m3_p)
+
+### Bats:
+
+#### Full (All paths)
+
+bats_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
+bats_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
+
+bats_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 0.7), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich)
+)
+bats_fit_full_p <- brm(
+  bats_bf_abun + bats_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bats, prior = bats_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(bats_fit_full_p)
+pp_check(bats_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Bats - Abundance")
+pp_check(bats_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Bats - Richness")
+pp_check(bats_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(bats_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+bats_fit_full_p <- add_criterion(bats_fit_full_p, "loo")
+
+bats_bf_rich_1    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = poisson())
+
+bats_m1_p <- brm(
+  bats_bf_abun + bats_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bats, prior = bats_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+bats_m1_p <- add_criterion(bats_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(bats_fit_full_p, bats_m1_p)
+summary(bats_m1_p)
+
+bats_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = negbinomial())
+
+bats_m2_p <- brm(
+  bats_bf_abun_1 + bats_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bats, prior = bats_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+bats_m2_p <- add_criterion(bats_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(bats_fit_full_p, bats_m1_p, bats_m2_p)
+summary(bats_m2_p)
+
+bats_bf_abun_2   <- bf(abundance ~ 1, family = negbinomial())
+bats_priors_p_2 <- c(
+  prior(gamma(2, 0.7), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich)
+)
+
+bats_m3_p <- brm(
+  bats_bf_abun_2 + bats_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bats, prior = bats_priors_p_2,
+  cores = 4, chains = 4, iter = 2000
+)
+bats_m3_p <- add_criterion(bats_m3_p, "loo")
+
+loo_compare(bats_fit_full_p, bats_m1_p, bats_m2_p, bats_m3_p)
+summary(bats_m3_p)
+
+bayes_R2(bats_m3_p)
+
+### Bacteria:
+# Highly overdispersed data with only n = 32.
+
+#### Full (All paths)
+
+bact_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = lognormal())
+bact_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = lognormal())
+
+bact_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(normal(0, 0.5), class = sigma, resp = abundance),  
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(normal(0, 0.5), class = sigma, resp = rawrich)   
+)
+bact_fit_full_p <- brm(
+  bact_bf_abun + bact_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bact, prior = bact_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(bact_fit_full_p)
+pp_check(bact_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Bact - Abundance")
+pp_check(bact_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Bact - Richness")
+pp_check(bact_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(bact_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+bact_fit_full_p <- add_criterion(bact_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+bact_bf_abun_1   <- bf(abundance ~ 1, family = lognormal())
+bact_bf_rich_1   <- bf(raw_rich ~ abundance_s, family = lognormal())
+bact_priors_p_2 <- c(
+  prior(normal(0, 0.5), class = sigma, resp = abundance),  
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(normal(0, 0.5), class = sigma, resp = rawrich)   
+)
+
+bact_m1_p <- brm(
+  bact_bf_abun_1 + bact_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bact, prior = bact_priors_p_2,
+  cores = 4, chains = 4, iter = 2000
+)
+bact_m1_p <- add_criterion(bact_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(bact_fit_full_p, bact_m1_p)
+summary(bact_m1_p)
+
+bact_bf_rich_2   <- bf(raw_rich ~ 1, family = lognormal())
+bact_priors_p_3 <- c(
+  prior(normal(0, 0.5), class = sigma, resp = abundance),  
+  prior(normal(0, 0.5), class = sigma, resp = rawrich)   
+)
+bact_m2_p <- brm(
+  bact_bf_abun_1 + bact_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bact, prior = bact_priors_p_3,
+  cores = 4, chains = 4, iter = 2000
+)
+bact_m2_p <- add_criterion(bact_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(bact_fit_full_p, bact_m1_p, bact_m2_p)
+summary(bact_m1_p)
+bayes_R2(bact_m1_p)
+
+### Bees:
+
+#### Full (All paths)
+
+bees_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
+bees_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+bees_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 0.7), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(4, 0.2), class = shape, resp = rawrich)
+)
+bees_fit_full_p <- brm(
+  bees_bf_abun + bees_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bees, prior = bees_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(bees_fit_full_p)
+pp_check(bees_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Bees - Abundance")
+pp_check(bees_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Bees - Richness")
+pp_check(bees_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(bees_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+bees_fit_full_p <- add_criterion(bees_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+bees_bf_rich_1    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+bees_m1_p <- brm(
+  bees_bf_abun + bees_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bees, prior = bees_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+bees_m1_p <- add_criterion(bees_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(bees_fit_full_p, bees_m1_p)
+summary(bees_m1_p)
+
+bees_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = negbinomial())
+
+bees_m2_p <- brm(
+  bees_bf_abun + bees_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bees, prior = bees_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+bees_m2_p <- add_criterion(bees_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(bees_fit_full_p, bees_m1_p, bees_m2_p)
+summary(bees_m2_p)
+
+bees_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = negbinomial())
+
+bees_m3_p <- brm(
+  bees_bf_abun_1 + bees_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$bees, prior = bees_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+bees_m3_p <- add_criterion(bees_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(bees_fit_full_p, bees_m1_p, bees_m2_p, bees_m3_p)
+summary(bees_m3_p)
+bayes_R2(bees_m3_p)
+
+### Dung beetles:
+
+#### Full (All paths)
+
+dbtl_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
+dbtl_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
+
+dbtl_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 2), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich)#,
+  # prior(gamma(2, 0.3), class = shape, resp = abundance)
+)
+dbtl_fit_full_p <- brm(
+  dbtl_bf_abun + dbtl_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$dbtl, prior = dbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(dbtl_fit_full_p)
+pp_check(dbtl_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Dung Beetles - Abundance")
+pp_check(dbtl_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Dung Beetles - Richness")
+pp_check(dbtl_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(dbtl_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+dbtl_fit_full_p <- add_criterion(dbtl_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+dbtl_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = negbinomial())
+
+dbtl_m1_p <- brm(
+  dbtl_bf_abun_1 + dbtl_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$dbtl, prior = dbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+dbtl_m1_p <- add_criterion(dbtl_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(dbtl_fit_full_p, dbtl_m1_p)
+summary(dbtl_m1_p)
+
+dbtl_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = poisson())
+
+dbtl_m2_p <- brm(
+  dbtl_bf_abun_1 + dbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$dbtl, prior = dbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+dbtl_m2_p <- add_criterion(dbtl_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(dbtl_fit_full_p, dbtl_m1_p, dbtl_m2_p)
+summary(dbtl_m2_p)
+
+dbtl_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = poisson())
+
+dbtl_m3_p <- brm(
+  dbtl_bf_abun_1 + dbtl_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$dbtl, prior = dbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+dbtl_m3_p <- add_criterion(dbtl_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(dbtl_fit_full_p, dbtl_m1_p, dbtl_m2_p, dbtl_m3_p)
+summary(dbtl_m3_p)
+bayes_R2(dbtl_m3_p)
+
+### Saproxylic beetles:
+
+#### Full (All paths)
+
+sbtl_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
+sbtl_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+sbtl_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 2), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(2, 0.4), class = shape, resp = rawrich)
+)
+sbtl_fit_full_p <- brm(
+  sbtl_bf_abun + sbtl_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sbtl, prior = sbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(sbtl_fit_full_p)
+pp_check(sbtl_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Saprox Beetles - Abundance")
+pp_check(sbtl_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Saprox Beetles - Richness")
+pp_check(sbtl_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(sbtl_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+sbtl_fit_full_p <- add_criterion(sbtl_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+sbtl_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = negbinomial())
+
+sbtl_m1_p <- brm(
+  sbtl_bf_abun + sbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sbtl, prior = sbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+sbtl_m1_p <- add_criterion(sbtl_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(sbtl_fit_full_p, sbtl_m1_p)
+summary(sbtl_m1_p)
+
+sbtl_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = negbinomial())
+
+sbtl_m2_p <- brm(
+  sbtl_bf_abun_1 + sbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sbtl, prior = sbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+sbtl_m2_p <- add_criterion(sbtl_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(sbtl_fit_full_p, sbtl_m1_p, sbtl_m2_p)
+summary(sbtl_m2_p)
+
+sbtl_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s, family = negbinomial())
+
+sbtl_m3_p <- brm(
+  sbtl_bf_abun_1 + sbtl_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sbtl, prior = sbtl_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+sbtl_m3_p <- add_criterion(sbtl_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(sbtl_fit_full_p, sbtl_m1_p, sbtl_m2_p, sbtl_m3_p)
+summary(sbtl_m3_p)
+bayes_R2(sbtl_m3_p)
+
+### Frogs:
+
+#### Full (All paths)
+
+frogs_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
+frogs_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
+
+frogs_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 0.7), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich)#,
+  # prior(gamma(2, 0.3), class = shape, resp = rawrich)
+)
+frogs_fit_full_p <- brm(
+  frogs_bf_abun + frogs_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$frogs, prior = frogs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(frogs_fit_full_p)
+pp_check(frogs_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Frogs - Abundance")
+pp_check(frogs_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Frogs - Richness")
+pp_check(frogs_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(frogs_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+frogs_fit_full_p <- add_criterion(frogs_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+frogs_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = poisson())
+
+frogs_m1_p <- brm(
+  frogs_bf_abun + frogs_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$frogs, prior = frogs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+frogs_m1_p <- add_criterion(frogs_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(frogs_fit_full_p, frogs_m1_p)
+summary(frogs_m1_p)
+
+frogs_bf_abun_1   <- bf(abundance ~ PDeltaIndex1_s, family = negbinomial())
+
+frogs_m2_p <- brm(
+  frogs_bf_abun_1 + frogs_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$frogs, prior = frogs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+frogs_m2_p <- add_criterion(frogs_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(frogs_fit_full_p, frogs_m1_p, frogs_m2_p)
+summary(frogs_m2_p)
+
+frogs_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s, family = poisson())
+
+frogs_m3_p <- brm(
+  frogs_bf_abun_1 + frogs_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$frogs, prior = frogs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+frogs_m3_p <- add_criterion(frogs_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(frogs_fit_full_p, frogs_m1_p, frogs_m2_p, frogs_m3_p)
+summary(frogs_m3_p)
+bayes_R2(frogs_m3_p)
+
+### Frugivorous birds:
+
+#### Full (All paths)
+
+fbirds_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
+fbirds_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_negbinomial())
+
+fbirds_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 2), class = shape, resp = abundance),
+  prior(beta(1, 9), class = zi, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(2, 0.7), class = shape, resp = rawrich),
+  prior(beta(1, 9), class = zi, resp = rawrich)
+)
+fbirds_fit_full_p <- brm(
+  fbirds_bf_abun + fbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$f_birds, prior = fbirds_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(fbirds_fit_full_p)
+pp_check(fbirds_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("FBirds - Abundance")
+pp_check(fbirds_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("FBirds - Richness")
+pp_check(fbirds_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(fbirds_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+fbirds_fit_full_p <- add_criterion(fbirds_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+fbirds_bf_abun_1   <- bf(abundance ~ PDeltaIndex1_s, family = zero_inflated_negbinomial())
+
+fbirds_m1_p <- brm(
+  fbirds_bf_abun_1 + fbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$f_birds, prior = fbirds_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+fbirds_m1_p <- add_criterion(fbirds_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(fbirds_fit_full_p, fbirds_m1_p)
+summary(fbirds_m1_p)
+
+fbirds_bf_abun_2   <- bf(abundance ~ 1, family = zero_inflated_negbinomial())
+fbirds_priors_p_2 <- c(
+  prior(gamma(2, 2), class = shape, resp = abundance),
+  prior(beta(1, 9), class = zi, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(2, 0.7), class = shape, resp = rawrich),
+  prior(beta(1, 9), class = zi, resp = rawrich)
+)
+
+fbirds_m2_p <- brm(
+  fbirds_bf_abun_2 + fbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$f_birds, prior = fbirds_priors_p_2,
+  cores = 4, chains = 4, iter = 2000
+)
+fbirds_m2_p <- add_criterion(fbirds_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(fbirds_fit_full_p, fbirds_m1_p, fbirds_m2_p)
+summary(fbirds_m2_p)
+
+fbirds_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = zero_inflated_negbinomial())
+
+fbirds_m3_p <- brm(
+  fbirds_bf_abun_2 + fbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$f_birds, prior = fbirds_priors_p_2,
+  cores = 4, chains = 4, iter = 2000
+)
+fbirds_m3_p <- add_criterion(fbirds_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(fbirds_fit_full_p, fbirds_m1_p, fbirds_m2_p, fbirds_m3_p)
+summary(fbirds_m3_p)
+
+fbirds_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = zero_inflated_negbinomial())
+
+fbirds_m4_p <- brm(
+  fbirds_bf_abun_2 + fbirds_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$f_birds, prior = fbirds_priors_p_2,
+  cores = 4, chains = 4, iter = 2000
+)
+fbirds_m4_p <- add_criterion(fbirds_m4_p, "loo", moment_match = TRUE)
+
+loo_compare(fbirds_fit_full_p, fbirds_m1_p, fbirds_m2_p, fbirds_m3_p, fbirds_m4_p)
+summary(fbirds_m4_p)
+bayes_R2(fbirds_m4_p)
+
+### Ground-dwelling birds:
+
+#### Full (All paths)
+
+gbirds_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = hurdle_negbinomial())
+gbirds_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = hurdle_poisson())
+
+gbirds_priors_p <- c(
+  prior(normal(0, 0.5), class = b, resp = abundance),
+  prior(gamma(3, 4), class = shape, resp = abundance),
+  prior(beta(5, 4), class = hu, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(beta(5, 4), class = hu, resp = rawrich)
+)
+gbirds_fit_full_p <- brm(
+  gbirds_bf_abun + gbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$g_birds, prior = gbirds_priors_p,
+  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
+)
+
+summary(gbirds_fit_full_p)
+pp_check(gbirds_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("GBirds - Abundance")
+pp_check(gbirds_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("GBirds - Richness")
+pp_check(gbirds_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(gbirds_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+gbirds_fit_full_p <- add_criterion(gbirds_fit_full_p, "loo", moment_match = TRUE, reloo = TRUE) # improved modelling for highly influential observation
+
+gbirds_bf_rich_1    <- bf(raw_rich ~ MeanIndex1_s + abundance_s, family = zero_inflated_poisson())
+
+gbirds_m1 <- brm(
+  gbirds_bf_abun + gbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_all$g_birds, prior = gbirds_priors,
+  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
+)
+gbirds_m1 <- add_criterion(gbirds_m1, "loo", moment_match = TRUE)
+
+loo_compare(gbirds_fit_full, gbirds_m1)
+summary(gbirds_m1)
+
+gbirds_bf_abun_1   <- bf(abundance ~ MeanIndex1_s, family = zero_inflated_negbinomial())
+
+gbirds_m2 <- brm(
+  gbirds_bf_abun_1 + gbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_all$g_birds, prior = gbirds_priors,
+  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
+)
+gbirds_m2 <- add_criterion(gbirds_m2, "loo", moment_match = TRUE)
+
+loo_compare(gbirds_fit_full, gbirds_m1, gbirds_m2)
+summary(gbirds_m2)
+
+gbirds_bf_abun_2   <- bf(abundance ~ 1, family = zero_inflated_negbinomial())
+
+gbirds_priors_2 <- c(
+  prior(gamma(1, 0.5), class = shape, resp = abundance),
+  prior(beta(5, 4), class = zi, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(beta(5, 4), class = zi, resp = rawrich)
+)
+
+gbirds_m3 <- brm(
+  gbirds_bf_abun_2 + gbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_all$g_birds, prior = gbirds_priors_2,
+  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
+)
+gbirds_m3 <- add_criterion(gbirds_m3, "loo", moment_match = TRUE)
+
+loo_compare(gbirds_fit_full, gbirds_m1, gbirds_m2, gbirds_m3)
+summary(gbirds_m3)
+
+gbirds_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = zero_inflated_poisson())
+
+gbirds_m4 <- brm(
+  gbirds_bf_abun_2 + gbirds_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_all$g_birds, prior = gbirds_priors_2,
+  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
+)
+gbirds_m4 <- add_criterion(gbirds_m4, "loo", moment_match = TRUE)
+
+loo_compare(gbirds_fit_full, gbirds_m1, gbirds_m2, gbirds_m3, gbirds_m4)
+summary(gbirds_m4)
+
+bayes_R2(gbirds_m4)
+
+### Ground mammals:
+
+#### Full (All paths)
+
+gmmls_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
+gmmls_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_negbinomial())
+
+gmmls_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 3), class = shape, resp = abundance),
+  prior(beta(2, 8), class = zi, resp = abundance),  
+  prior(normal(0, 1), class = b, resp = rawrich), 
+  prior(gamma(2, 1), class = shape, resp = rawrich),  
+  prior(beta(2, 8), class = zi, resp = rawrich)
+)
+gmmls_fit_full_p <- brm(
+  gmmls_bf_abun + gmmls_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$g_mmls, prior = gmmls_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(gmmls_fit_full_p)
+pp_check(gmmls_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("GMammals - Abundance")
+pp_check(gmmls_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("GMammals - Richness")
+pp_check(gmmls_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(gmmls_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+gmmls_fit_full_p <- add_criterion(gmmls_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+gmmls_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = zero_inflated_negbinomial())
+
+gmmls_m1_p <- brm(
+  gmmls_bf_abun_1 + gmmls_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$g_mmls, prior = gmmls_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+gmmls_m1_p <- add_criterion(gmmls_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(gmmls_fit_full_p, gmmls_m1_p)
+summary(gmmls_m1_p)
+
+gmmls_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = zero_inflated_negbinomial())
+
+gmmls_m2_p <- brm(
+  gmmls_bf_abun_1 + gmmls_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$g_mmls, prior = gmmls_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+gmmls_m2_p <- add_criterion(gmmls_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(gmmls_fit_full_p, gmmls_m1_p, gmmls_m2_p)
+summary(gmmls_m2_p)
+
+gmmls_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = zero_inflated_negbinomial())
+
+gmmls_m3_p <- brm(
+  gmmls_bf_abun_1 + gmmls_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$g_mmls, prior = gmmls_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+gmmls_m3_p <- add_criterion(gmmls_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(gmmls_fit_full_p, gmmls_m1_p, gmmls_m2_p, gmmls_m3_p)
+summary(gmmls_m3_p)
+
+bayes_R2(gmmls_m3_p)
+
+### Leaf-litter arthropods:
+
+#### Full (All paths)
+
+llart_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
+llart_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+llart_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 3), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(2, 0.7), class = shape, resp = rawrich)
+)
+llart_fit_full_p <- brm(
+  llart_bf_abun + llart_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ll_art, prior = llart_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(llart_fit_full_p)
+pp_check(llart_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Arthropods - Abundance")
+pp_check(llart_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Arthropods - Richness")
+pp_check(llart_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(llart_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+llart_fit_full_p <- add_criterion(llart_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+llart_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = negbinomial())
+
+llart_m1_p <- brm(
+  llart_bf_abun_1 + llart_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ll_art, prior = llart_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+llart_m1_p <- add_criterion(llart_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(llart_fit_full_p, llart_m1_p)
+summary(llart_m1_p)
+
+llart_bf_rich_1    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+llart_m2_p <- brm(
+  llart_bf_abun_1 + llart_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ll_art, prior = llart_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+llart_m2_p <- add_criterion(llart_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(llart_fit_full_p, llart_m1_p, llart_m2_p)
+summary(llart_m2_p)
+
+llart_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = negbinomial())
+
+llart_m3_p <- brm(
+  llart_bf_abun_1 + llart_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ll_art, prior = llart_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+llart_m3_p <- add_criterion(llart_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(llart_fit_full_p, llart_m1_p, llart_m2_p, llart_m3_p)
+summary(llart_m3_p)
+
+llart_bf_rich_3    <- bf(raw_rich ~ 1, family = negbinomial())
+llart_priors_p_2 <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 3), class = shape, resp = abundance),
+  prior(gamma(2, 0.7), class = shape, resp = rawrich)
+)
+
+llart_m4_p <- brm(
+  llart_bf_abun_1 + llart_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$ll_art, prior = llart_priors_p_2,
+  cores = 4, chains = 4, iter = 2000
+)
+llart_m4_p <- add_criterion(llart_m4_p, "loo", moment_match = TRUE)
+
+loo_compare(llart_fit_full_p, llart_m1_p, llart_m2_p, llart_m3_p, llart_m4_p)
+summary(llart_m4_p)
+bayes_R2(llart_m4_p)
+
+### Moths:
+
+#### Full (All paths)
+
+moths_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
+moths_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+moths_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(gamma(2, 1), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(2, 0.3), class = shape, resp = rawrich)
+)
+moths_fit_full_p <- brm(
+  moths_bf_abun + moths_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$moths, prior = moths_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(moths_fit_full_p)
+pp_check(moths_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Moths - Abundance")
+pp_check(moths_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Moths - Richness")
+pp_check(moths_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(moths_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+moths_fit_full_p <- add_criterion(moths_fit_full_p, "loo") # improved modelling for highly influential observation
+
+moths_bf_abun_1   <- bf(abundance ~ PDeltaIndex1_s, family = negbinomial())
+
+moths_m1_p <- brm(
+  moths_bf_abun_1 + moths_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$moths, prior = moths_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+moths_m1_p <- add_criterion(moths_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(moths_fit_full_p, moths_m1_p)
+summary(moths_m1_p)
+
+moths_bf_rich_1    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+moths_m2_p <- brm(
+  moths_bf_abun_1 + moths_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$moths, prior = moths_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+moths_m2_p <- add_criterion(moths_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(moths_fit_full_p, moths_m1_p, moths_m2_p)
+summary(moths_m2_p)
+
+moths_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = negbinomial())
+
+moths_m3_p <- brm(
+  moths_bf_abun_1 + moths_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$moths, prior = moths_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+moths_m3_p <- add_criterion(moths_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(moths_fit_full_p, moths_m1_p, moths_m2_p, moths_m3_p)
+summary(moths_m3_p)
+
+moths_bf_abun_2   <- bf(abundance ~ 1, family = negbinomial())
+moths_priors_p2 <- c(
+  prior(gamma(2, 1), class = shape, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(2, 0.3), class = shape, resp = rawrich)
+)
+
+moths_m4_p <- brm(
+  moths_bf_abun_2 + moths_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$moths, prior = moths_priors_p2,
+  cores = 4, chains = 4, iter = 2000
+)
+moths_m4_p <- add_criterion(moths_m4_p, "loo", moment_match = TRUE)
+
+loo_compare(moths_fit_full_p, moths_m1_p, moths_m2_p, moths_m3_p, moths_m4_p)
+summary(moths_m4_p)
+bayes_R2(moths_m4_p)
+
+### Nocturnal insects:
+hist(data_pasture$noc_insc$abundance)
+hist(data_pasture$noc_insc$raw_rich)
+#### Full (All paths)
+
+nocin_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = hurdle_lognormal())
+nocin_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = hurdle_lognormal())
+
+nocin_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(normal(0, 0.5), class = sigma, resp = abundance),
+  prior(beta(1, 9), class = hu, resp = abundance),   
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(normal(0, 0.5), class = sigma, resp = rawrich),
+  prior(beta(1, 19), class = hu, resp = rawrich)    
+)
+nocin_fit_full_p <- brm(
+  nocin_bf_abun + nocin_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$noc_insc, prior = nocin_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(nocin_fit_full_p)
+pp_check(nocin_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Noc Insects - Abundance")
+pp_check(nocin_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Noc Insects - Richness")
+pp_check(nocin_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(nocin_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+nocin_fit_full_p <- add_criterion(nocin_fit_full_p, "loo", moment_match = TRUE) # improved modelling for highly influential observation
+
+nocin_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = hurdle_lognormal())
+
+nocin_m1_p <- brm(
+  nocin_bf_abun_1 + nocin_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$noc_insc, prior = nocin_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+nocin_m1_p <- add_criterion(nocin_m1_p, "loo", moment_match = TRUE)
+
+loo_compare(nocin_fit_full_p, nocin_m1_p)
+summary(nocin_m1_p)
+
+nocin_bf_abun_2   <- bf(abundance ~ 1, family = hurdle_lognormal())
+nocin_priors_p2 <- c(
+  prior(normal(0, 0.5), class = sigma, resp = abundance),
+  prior(beta(1, 9), class = hu, resp = abundance),   
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(normal(0, 0.5), class = sigma, resp = rawrich),
+  prior(beta(1, 19), class = hu, resp = rawrich)    
+)
+nocin_m2_p <- brm(
+  nocin_bf_abun_2 + nocin_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$noc_insc, prior = nocin_priors_p2,
+  cores = 4, chains = 4, iter = 2000
+)
+nocin_m2_p <- add_criterion(nocin_m2_p, "loo", moment_match = TRUE)
+
+loo_compare(nocin_fit_full_p, nocin_m1_p, nocin_m2_p)
+summary(nocin_m2_p)
+
+nocin_bf_rich_1    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = hurdle_lognormal())
+
+nocin_m3_p <- brm(
+  nocin_bf_abun_2 + nocin_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$noc_insc, prior = nocin_priors_p2,
+  cores = 4, chains = 4, iter = 2000
+)
+nocin_m3_p <- add_criterion(nocin_m3_p, "loo", moment_match = TRUE)
+
+loo_compare(nocin_fit_full_p, nocin_m1_p, nocin_m2_p, nocin_m3_p)
+summary(nocin_m3_p)
+
+nocin_bf_rich_2    <- bf(raw_rich ~ abundance_s, family = hurdle_lognormal())
+
+nocin_m4_p <- brm(
+  nocin_bf_abun_2 + nocin_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$noc_insc, prior = nocin_priors_p2,
+  cores = 4, chains = 4, iter = 2000
+)
+nocin_m4_p <- add_criterion(nocin_m4_p, "loo", moment_match = TRUE)
+
+loo_compare(nocin_fit_full_p, nocin_m1_p, nocin_m2_p, nocin_m3_p, nocin_m4_p)
+summary(nocin_m4_p)
+
+nocin_bf_rich_3    <- bf(raw_rich ~ 1, family = hurdle_lognormal())
+nocin_priors_p3 <- c(
+  prior(normal(0, 0.5), class = sigma, resp = abundance),
+  prior(beta(1, 9), class = hu, resp = abundance),   
+  prior(normal(0, 0.5), class = sigma, resp = rawrich),
+  prior(beta(1, 19), class = hu, resp = rawrich)    
+)
+nocin_m5_p <- brm(
+  nocin_bf_abun_2 + nocin_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$noc_insc, prior = nocin_priors_p3,
+  cores = 4, chains = 4, iter = 2000
+)
+nocin_m5_p <- add_criterion(nocin_m5_p, "loo", moment_match = TRUE)
+
+loo_compare(nocin_fit_full_p, nocin_m1_p, nocin_m2_p, nocin_m3_p, nocin_m4_p, nocin_m5_p)
+summary(nocin_m5_p)
+bayes_R2(nocin_m5_p)
+
+### Seedlings:
+
+#### Full (All paths)
+
+sdlngs_bf_abun   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = hurdle_lognormal())
+sdlngs_bf_rich    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
+
+sdlngs_priors_p <- c(
+  prior(normal(0, 1), class = b, resp = abundance),
+  prior(normal(0, 0.3), class = sigma, resp = abundance),
+  prior(beta(2, 8), class = hu, resp = abundance),
+  prior(normal(0, 1), class = b, resp = rawrich),
+  prior(gamma(2, 0.7), class = shape, resp = rawrich)#,
+  # prior(beta(1, 7), class = zi, resp = rawrich)
+)
+sdlngs_fit_full_p <- brm(
+  sdlngs_bf_abun + sdlngs_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sdlngs, prior = sdlngs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+
+summary(sdlngs_fit_full_p)
+pp_check(sdlngs_fit_full_p, resp = "abundance", ndraws = 100) + ggtitle("Seedlings - Abundance")
+pp_check(sdlngs_fit_full_p, resp = "rawrich", ndraws = 100) + ggtitle("Seedlings - Richness")
+pp_check(sdlngs_fit_full_p, resp = "abundance", type = "stat_2d", 
+         stat = c("mean", "sd"))
+pp_check(sdlngs_fit_full_p, resp = "rawrich", type = "stat_2d", 
+         stat = c("mean", "sd"))
+
+#### Model selection:
+# elpd difference needs to be larger than twice its standard error
+
+sdlngs_fit_full_p <- add_criterion(sdlngs_fit_full_p, "loo", moment_match = TRUE) 
+
+sdlngs_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = negbinomial())
+
+sdlngs_m1_p <- brm(
+  sdlngs_bf_abun + sdlngs_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sdlngs, prior = sdlngs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+sdlngs_m1_p <- add_criterion(sdlngs_m1_p, "loo", moment_match = "TRUE")
+
+loo_compare(sdlngs_fit_full_p, sdlngs_m1_p)
+summary(sdlngs_m1_p)
+
+sdlngs_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s, family = hurdle_lognormal())
+
+sdlngs_m2_p <- brm(
+  sdlngs_bf_abun_1 + sdlngs_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sdlngs, prior = sdlngs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+sdlngs_m2_p <- add_criterion(sdlngs_m2_p, "loo", moment_match = "TRUE")
+
+loo_compare(sdlngs_fit_full_p, sdlngs_m1_p, sdlngs_m2_p)
+summary(sdlngs_m2_p)
+
+sdlngs_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s, family = negbinomial())
+
+sdlngs_m3_p <- brm(
+  sdlngs_bf_abun_1 + sdlngs_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
+  data = data_pasture$sdlngs, prior = sdlngs_priors_p,
+  cores = 4, chains = 4, iter = 2000
+)
+sdlngs_m3_p <- add_criterion(sdlngs_m3_p, "loo", moment_match = "TRUE")
+
+loo_compare(sdlngs_fit_full_p, sdlngs_m1_p, sdlngs_m2_p, sdlngs_m3_p)
+summary(sdlngs_m3_p)
+
+bayes_R2(sdlngs_m3_p)
+
 ###########################################################################
-#### SEM with the pasture data set, non-standardized data and RegTime: ####
+#### REGTIME SEM with the pasture data set and non-standardized data: ####
 ###########################################################################
 
 # At first I am doing things with R_Regtime (ranked), as Nico suggested.
@@ -7099,1375 +8259,49 @@ loo_compare(sdlngs_fit_full_p_ns_rt, sdlngs_m1_p_ns_rt, sdlngs_m2_p_ns_rt, sdlng
 summary(sdlngs_m4_p_ns_rt)
 bayes_R2(sdlngs_m4_p_ns_rt)
 
-#######################################################################
-#### SEM with the pasture data set, standardized data and RegTime: ####
-#######################################################################
-
-# At first I am doing things with R_Regtime (ranked), as Nico suggested.
-# However, in the future, I should also try the RegTime (not ranked) + IsOldGrowth
-# But given the fact that I have few OG plots, it might be simpler and more honest to just use RegTime with the 120-year assignment
-
-## Checking brms SEM model assumptions:
+#################
+#### CACAO ####
+#################
 
 ### Distributions and transformations
 
-lapply(data_pasture, function(df) {
-  par(mfrow = c(1,1))
-  hist(df$rr_rich_mn,      main = unique(df$group), xlab = "richness")
+# lapply(data_cacao, function(df) {
+#   par(mfrow = c(1,2))
+#   hist(df$abundance, main = unique(df$group), xlab = "abundance")
+#   hist(df$raw_rich,      main = unique(df$group), xlab = "richness")
+# }) # Ants have the same abundance and richness because abundance is actually detection
+
+### Overdispersion?
+lapply(data_cacao, function(df) {
+  c(mean_abund = mean(df$abundance),
+    var_abund  = var(df$abundance),
+    ratio_abund = var(df$abundance) / mean(df$abundance),
+    mean_rich  = mean(df$raw_rich),
+    var_rich   = var(df$raw_rich),
+    ratio_rich = var(df$raw_rich) / mean(df$raw_rich),
+    zeros_abund = mean(df$abundance == 0),
+    zeros_rich  = mean(df$raw_rich == 0))
 })
-hist((data_pasture$ants$rr_rich_mn)) # all transformations are bad. very high spike to the right
-hist(exp(data_pasture$dbtl$rr_rich_mn))
-hist((data_pasture$g_birds$rr_rich_mn)) # all transformations are bad. very high spike to the left
-hist(exp(data_pasture$g_mmls$rr_rich_mn))
-hist((data_pasture$ll_art$rr_rich_mn)^3)
-hist((data_pasture$sdlngs$rr_rich_mn)) # all transformations are bad. bimodal distribution
 
-## SEMs:
+#### Abundance:
+# Poisson: 
+# Negative binomial (overdispersed): 
+# NB + 0 inflated: 
+# Special cases: bacteria and nocturnal insects don't have true abundances, 
+# but actually sequence read counts from metabarcoding. "Abundance" family: lognormal
 
-### Ants:
+#### Richness:
+# Poisson: 
+# Negative binomial (overdispersed): 
+# Nb + 0 inflated: 
 
-#### Full (All paths)
 
-# The model doesnt really work because abundance and richness are the same
+### Multicolinearity:
 
-ants_bf_mean <- bf(CMeanIndex1 ~ R_RegTime_s, family = gaussian())
-ants_bf_delta <- bf(CDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-ants_bf_abun   <- bf(abundance ~ R_RegTime_s + CMeanIndex1_s + CDeltaIndex1_s, family = negbinomial())
-ants_bf_rich    <- bf(rr_rich_mn ~ R_RegTime_s + CMeanIndex1_s + CDeltaIndex1_s + abundance_s, family = gaussian())
+lapply(data_cacao, function(df) cor(df$CMeanIndex1_s, df$CDeltaIndex1_s))
+lapply(data_cacao, function(df) cor(df$abundance_s, df$CDeltaIndex1_s))
+lapply(data_cacao, function(df) cor(df$CMeanIndex1_s, df$abundance_s))
 
-ants_priors_p_s_rt <- c(
-  prior(normal(0, 1), class = b, resp = CMeanIndex1),
-  prior(normal(0, 1), class = b, resp = CDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(3, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rrrichmn)
-)
-ants_fit_full_p_s_rt <- brm(
-  ants_bf_mean + ants_bf_delta + ants_bf_abun + ants_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$ants, prior = ants_priors_p_s_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(ants_fit_full_p_s_rt)
-pp_check(ants_fit_full_p_s_rt, resp = "abundance", ndraws = 100) + ggtitle("Ants - Abundance")
-pp_check(ants_fit_full_p_s_rt, resp = "rrrichmn", ndraws = 100) + ggtitle("Ants - Richness")
-pp_check(ants_fit_full_p_s_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(ants_fit_full_p_s_rt, resp = "rrrichmn", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-ants_fit_full_p_s_rt <- add_criterion(ants_fit_full_p_s_rt, "loo")
-
-### Bats:
-
-#### Full (All paths)
-
-bats_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-bats_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-bats_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-bats_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
-
-bats_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(4, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich)
-)
-bats_fit_full_p_ns_rt <- brm(
-  bats_bf_mean + bats_bf_delta + bats_bf_abun + bats_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bats, prior = bats_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(bats_fit_full_p_ns_rt)
-pp_check(bats_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Bats - Abundance")
-pp_check(bats_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Bats - Richness")
-pp_check(bats_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(bats_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-bats_fit_full_p_ns_rt <- add_criterion(bats_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-bats_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + abundance_s, family = poisson())
-
-bats_m1_p_ns_rt <- brm(
-  bats_bf_mean + bats_bf_delta + bats_bf_abun + bats_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bats, prior = bats_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bats_m1_p_ns_rt <- add_criterion(bats_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bats_fit_full_p_ns_rt, bats_m1_p_ns_rt)
-summary(bats_m1_p_ns_rt)
-
-bats_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PDeltaIndex1_s, family = negbinomial())
-
-bats_m2_p_ns_rt <- brm(
-  bats_bf_mean + bats_bf_delta + bats_bf_abun_1 + bats_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bats, prior = bats_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bats_m2_p_ns_rt <- add_criterion(bats_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bats_fit_full_p_ns_rt, bats_m1_p_ns_rt, bats_m2_p_ns_rt)
-summary(bats_m2_p_ns_rt)
-
-bats_bf_abun_2   <- bf(abundance ~ PDeltaIndex1_s, family = negbinomial())
-
-bats_m3_p_ns_rt <- brm(
-  bats_bf_mean + bats_bf_delta + bats_bf_abun_2 + bats_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bats, prior = bats_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bats_m3_p_ns_rt <- add_criterion(bats_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bats_fit_full_p_ns_rt, bats_m1_p_ns_rt, bats_m2_p_ns_rt, bats_m3_p_ns_rt)
-summary(bats_m3_p_ns_rt)
-
-bats_bf_abun_3   <- bf(abundance ~ 1, family = negbinomial())
-
-bats_priors_p_ns_rt_2 <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(gamma(4, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich)
-)
-
-bats_m4_p_ns_rt <- brm(
-  bats_bf_mean + bats_bf_delta + bats_bf_abun_3 + bats_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bats, prior = bats_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-bats_m4_p_ns_rt <- add_criterion(bats_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bats_fit_full_p_ns_rt, bats_m1_p_ns_rt, bats_m2_p_ns_rt, bats_m3_p_ns_rt, bats_m4_p_ns_rt)
-summary(bats_m4_p_ns_rt)
-
-bats_bf_rich_2    <- bf(raw_rich ~ R_RegTime_s + abundance_s, family = poisson())
-
-bats_m5_p_ns_rt <- brm(
-  bats_bf_mean + bats_bf_delta + bats_bf_abun_3 + bats_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bats, prior = bats_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-bats_m5_p_ns_rt <- add_criterion(bats_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bats_fit_full_p_ns_rt, bats_m1_p_ns_rt, bats_m2_p_ns_rt, bats_m3_p_ns_rt, bats_m4_p_ns_rt, bats_m5_p_ns_rt)
-summary(bats_m5_p_ns_rt)
-bayes_R2(bats_m5_p_ns_rt)
-
-### Bacteria:
-# Highly overdispersed data with only n = 32.
-
-#### Full (All paths)
-
-bact_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-bact_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-bact_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = lognormal())
-bact_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-bact_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(normal(0, 0.5), class = sigma, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(0.5, 0.5), class = shape, resp = rawrich)
-)
-bact_fit_full_p_ns_rt <- brm(
-  bact_bf_mean + bact_bf_delta + bact_bf_abun + bact_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bact, prior = bact_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(bact_fit_full_p_ns_rt)
-pp_check(bact_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Bact - Abundance")
-pp_check(bact_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Bact - Richness")
-pp_check(bact_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(bact_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-bact_fit_full_p_ns_rt <- add_criterion(bact_fit_full_p_ns_rt, "loo", moment_match = TRUE) # improved modelling for highly influential observation
-
-bact_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + abundance_s, family = negbinomial())
-
-bact_m1_p_ns_rt <- brm(
-  bact_bf_mean + bact_bf_delta + bact_bf_abun + bact_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bact, prior = bact_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-bact_m1_p_ns_rt <- add_criterion(bact_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bact_fit_full_p_ns_rt, bact_m1_p_ns_rt)
-summary(bact_m1_p_ns_rt)
-
-bact_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = negbinomial())
-
-bact_m2_p_ns_rt <- brm(
-  bact_bf_mean + bact_bf_delta + bact_bf_abun + bact_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bact, prior = bact_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bact_m2_p_ns_rt <- add_criterion(bact_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bact_fit_full_p_ns_rt, bact_m1_p_ns_rt, bact_m2_p_ns_rt)
-summary(bact_m2_p_ns_rt)
-
-bact_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s, family = lognormal())
-
-bact_m3_p_ns_rt <- brm(
-  bact_bf_mean + bact_bf_delta + bact_bf_abun_1 + bact_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bact, prior = bact_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bact_m3_p_ns_rt <- add_criterion(bact_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bact_fit_full_p_ns_rt, bact_m1_p_ns_rt, bact_m2_p_ns_rt, bact_m3_p_ns_rt)
-summary(bact_m3_p_ns_rt)
-
-bact_bf_rich_3    <- bf(raw_rich ~ abundance_s, family = negbinomial())
-
-bact_m4_p_ns_rt <- brm(
-  bact_bf_mean + bact_bf_delta + bact_bf_abun_1 + bact_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bact, prior = bact_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bact_m4_p_ns_rt <- add_criterion(bact_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bact_fit_full_p_ns_rt, bact_m1_p_ns_rt, bact_m2_p_ns_rt, bact_m3_p_ns_rt, bact_m4_p_ns_rt)
-summary(bact_m4_p_ns_rt)
-
-bact_bf_abun_2   <- bf(abundance ~ R_RegTime_s , family = lognormal())
-
-bact_m5_p_ns_rt <- brm(
-  bact_bf_mean + bact_bf_delta + bact_bf_abun_2 + bact_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bact, prior = bact_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bact_m5_p_ns_rt <- add_criterion(bact_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bact_fit_full_p_ns_rt, bact_m1_p_ns_rt, bact_m2_p_ns_rt, bact_m3_p_ns_rt, bact_m4_p_ns_rt, bact_m5_p_ns_rt)
-summary(bact_m5_p_ns_rt)
-
-bact_bf_abun_3   <- bf(abundance ~ 1 , family = lognormal())
-bact_priors_p_ns_rt_2 <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 0.5), class = sigma, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(0.5, 0.5), class = shape, resp = rawrich)
-)
-
-bact_m6_p_ns_rt <- brm(
-  bact_bf_mean + bact_bf_delta + bact_bf_abun_3 + bact_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bact, prior = bact_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-bact_m6_p_ns_rt <- add_criterion(bact_m6_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bact_fit_full_p_ns_rt, bact_m1_p_ns_rt, bact_m2_p_ns_rt, bact_m3_p_ns_rt, bact_m4_p_ns_rt, bact_m5_p_ns_rt, bact_m6_p_ns_rt)
-summary(bact_m6_p_ns_rt)
-bayes_R2(bact_m6_p_ns_rt)
-
-### Bees:
-
-#### Full (All paths)
-
-bees_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-bees_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-bees_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-bees_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-bees_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(4, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(1, 0.5), class = shape, resp = rawrich)
-)
-bees_fit_full_p_ns_rt <- brm(
-  bees_bf_mean + bees_bf_delta + bees_bf_abun + bees_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bees, prior = bees_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(bees_fit_full_p_ns_rt)
-pp_check(bees_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Bees - Abundance")
-pp_check(bees_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Bees - Richness")
-pp_check(bees_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(bees_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-bees_fit_full_p_ns_rt <- add_criterion(bees_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-bees_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PDeltaIndex1_s, family = negbinomial())
-
-bees_m1_p_ns_rt <- brm(
-  bees_bf_mean + bees_bf_delta + bees_bf_abun_1 + bees_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bees, prior = bees_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bees_m1_p_ns_rt <- add_criterion(bees_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bees_fit_full_p_ns_rt, bees_m1_p_ns_rt)
-summary(bees_m1_p_ns_rt)
-
-bees_bf_abun_2   <- bf(abundance ~ R_RegTime_s, family = negbinomial())
-
-bees_m2_p_ns_rt <- brm(
-  bees_bf_mean + bees_bf_delta + bees_bf_abun_2 + bees_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bees, prior = bees_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bees_m2_p_ns_rt <- add_criterion(bees_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bees_fit_full_p_ns_rt, bees_m1_p_ns_rt, bees_m2_p_ns_rt)
-summary(bees_m2_p_ns_rt)
-
-bees_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-bees_m3_p_ns_rt <- brm(
-  bees_bf_mean + bees_bf_delta + bees_bf_abun_2 + bees_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bees, prior = bees_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bees_m3_p_ns_rt <- add_criterion(bees_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bees_fit_full_p_ns_rt, bees_m1_p_ns_rt, bees_m2_p_ns_rt, bees_m3_p_ns_rt)
-summary(bees_m3_p_ns_rt)
-
-bees_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = negbinomial())
-
-bees_m4_p_ns_rt <- brm(
-  bees_bf_mean + bees_bf_delta + bees_bf_abun_2 + bees_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bees, prior = bees_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bees_m4_p_ns_rt <- add_criterion(bees_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bees_fit_full_p_ns_rt, bees_m1_p_ns_rt, bees_m2_p_ns_rt, bees_m3_p_ns_rt, bees_m4_p_ns_rt)
-summary(bees_m4_p_ns_rt)
-
-bees_bf_rich_3    <- bf(raw_rich ~ abundance_s, family = negbinomial())
-
-bees_m5_p_ns_rt <- brm(
-  bees_bf_mean + bees_bf_delta + bees_bf_abun_2 + bees_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$bees, prior = bees_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-bees_m5_p_ns_rt <- add_criterion(bees_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(bees_fit_full_p_ns_rt, bees_m1_p_ns_rt, bees_m2_p_ns_rt, bees_m3_p_ns_rt, bees_m4_p_ns_rt, bees_m5_p_ns_rt)
-summary(bees_m5_p_ns_rt)
-bayes_R2(bees_m5_p_ns_rt)
-
-### Dung beetles:
-
-#### Full (All paths)
-
-dbtl_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-dbtl_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-dbtl_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-dbtl_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
-
-dbtl_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(3, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich)
-)
-dbtl_fit_full_p_ns_rt <- brm(
-  dbtl_bf_mean + dbtl_bf_delta + dbtl_bf_abun + dbtl_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$dbtl, prior = dbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(dbtl_fit_full_p_ns_rt)
-pp_check(dbtl_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Dung Beetles - Abundance")
-pp_check(dbtl_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Dung Beetles - Richness")
-pp_check(dbtl_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(dbtl_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-dbtl_fit_full_p_ns_rt <- add_criterion(dbtl_fit_full_p_ns_rt, "loo")
-
-dbtl_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
-
-dbtl_m1_p_ns_rt <- brm(
-  dbtl_bf_mean + dbtl_bf_delta + dbtl_bf_abun + dbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$dbtl, prior = dbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-dbtl_m1_p_ns_rt <- add_criterion(dbtl_m1_p_ns_rt, "loo")
-
-loo_compare(dbtl_fit_full_p_ns_rt, dbtl_m1_p_ns_rt)
-summary(dbtl_m1_p_ns_rt)
-
-dbtl_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PDeltaIndex1_s, family = negbinomial())
-
-dbtl_m2_p_ns_rt <- brm(
-  dbtl_bf_mean + dbtl_bf_delta + dbtl_bf_abun_1 + dbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$dbtl, prior = dbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-dbtl_m2_p_ns_rt <- add_criterion(dbtl_m2_p_ns_rt, "loo")
-
-loo_compare(dbtl_fit_full_p_ns_rt, dbtl_m1_p_ns_rt, dbtl_m2_p_ns_rt)
-summary(dbtl_m2_p_ns_rt)
-
-dbtl_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = poisson())
-
-dbtl_m3_p_ns_rt <- brm(
-  dbtl_bf_mean + dbtl_bf_delta + dbtl_bf_abun_1 + dbtl_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$dbtl, prior = dbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-dbtl_m3_p_ns_rt <- add_criterion(dbtl_m3_p_ns_rt, "loo")
-
-loo_compare(dbtl_fit_full_p_ns_rt, dbtl_m1_p_ns_rt, dbtl_m2_p_ns_rt, dbtl_m3_p_ns_rt)
-summary(dbtl_m3_p_ns_rt)
-
-dbtl_bf_abun_2   <- bf(abundance ~ PDeltaIndex1_s, family = negbinomial())
-
-dbtl_m4_p_ns_rt <- brm(
-  dbtl_bf_mean + dbtl_bf_delta + dbtl_bf_abun_2 + dbtl_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$dbtl, prior = dbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-dbtl_m4_p_ns_rt <- add_criterion(dbtl_m4_p_ns_rt, "loo")
-
-loo_compare(dbtl_fit_full_p_ns_rt, dbtl_m1_p_ns_rt, dbtl_m2_p_ns_rt, dbtl_m3_p_ns_rt, dbtl_m4_p_ns_rt)
-summary(dbtl_m4_p_ns_rt)
-bayes_R2(dbtl_m4_p_ns_rt)
-
-### Saproxylic beetles:
-
-#### Full (All paths)
-
-sbtl_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-sbtl_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-sbtl_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-sbtl_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-sbtl_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(4, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(1, 0.5), class = shape, resp = rawrich)
-)
-
-sbtl_fit_full_p_ns_rt <- brm(
-  sbtl_bf_mean + sbtl_bf_delta + sbtl_bf_abun + sbtl_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sbtl, prior = sbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(sbtl_fit_full_p_ns_rt)
-pp_check(sbtl_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Saprox Beetles - Abundance")
-pp_check(sbtl_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Saprox Beetles - Richness")
-pp_check(sbtl_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(sbtl_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-sbtl_fit_full_p_ns_rt <- add_criterion(sbtl_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-sbtl_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-sbtl_m1_p_ns_rt <- brm(
-  sbtl_bf_mean + sbtl_bf_delta + sbtl_bf_abun + sbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sbtl, prior = sbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sbtl_m1_p_ns_rt <- add_criterion(sbtl_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sbtl_fit_full_p_ns_rt, sbtl_m1_p_ns_rt)
-summary(sbtl_m1_p_ns_rt)
-
-sbtl_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s, family = negbinomial())
-
-sbtl_m2_p_ns_rt <- brm(
-  sbtl_bf_mean + sbtl_bf_delta + sbtl_bf_abun_1 + sbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sbtl, prior = sbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sbtl_m2_p_ns_rt <- add_criterion(sbtl_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sbtl_fit_full_p_ns_rt, sbtl_m1_p_ns_rt, sbtl_m2_p_ns_rt)
-summary(sbtl_m2_p_ns_rt)
-
-sbtl_bf_abun_2   <- bf(abundance ~ R_RegTime_s, family = negbinomial())
-
-sbtl_m3_p_ns_rt <- brm(
-  sbtl_bf_mean + sbtl_bf_delta + sbtl_bf_abun_2 + sbtl_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sbtl, prior = sbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sbtl_m3_p_ns_rt <- add_criterion(sbtl_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sbtl_fit_full_p_ns_rt, sbtl_m1_p_ns_rt, sbtl_m2_p_ns_rt, sbtl_m3_p_ns_rt)
-summary(sbtl_m3_p_ns_rt)
-
-sbtl_bf_rich_2    <- bf(raw_rich ~ R_RegTime_s + abundance_s, family = negbinomial())
-
-sbtl_m4_p_ns_rt <- brm(
-  sbtl_bf_mean + sbtl_bf_delta + sbtl_bf_abun_2 + sbtl_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sbtl, prior = sbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sbtl_m4_p_ns_rt <- add_criterion(sbtl_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sbtl_fit_full_p_ns_rt, sbtl_m1_p_ns_rt, sbtl_m2_p_ns_rt, sbtl_m3_p_ns_rt, sbtl_m4_p_ns_rt)
-summary(sbtl_m4_p_ns_rt)
-
-sbtl_bf_rich_3    <- bf(raw_rich ~ R_RegTime_s, family = negbinomial())
-
-sbtl_m5_p_ns_rt <- brm(
-  sbtl_bf_mean + sbtl_bf_delta + sbtl_bf_abun_2 + sbtl_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sbtl, prior = sbtl_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sbtl_m5_p_ns_rt <- add_criterion(sbtl_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sbtl_fit_full_p_ns_rt, sbtl_m1_p_ns_rt, sbtl_m2_p_ns_rt, sbtl_m3_p_ns_rt, sbtl_m4_p_ns_rt, sbtl_m5_p_ns_rt)
-summary(sbtl_m5_p_ns_rt)
-bayes_R2(sbtl_m5_p_ns_rt)
-
-### Frogs:
-
-#### Full (All paths)
-
-frogs_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-frogs_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-frogs_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-frogs_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = poisson())
-
-frogs_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(3, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich)
-)
-frogs_fit_full_p_ns_rt <- brm(
-  frogs_bf_mean + frogs_bf_delta + frogs_bf_abun + frogs_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$frogs, prior = frogs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(frogs_fit_full_p_ns_rt)
-pp_check(frogs_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Frogs - Abundance")
-pp_check(frogs_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Frogs - Richness")
-pp_check(frogs_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(frogs_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-frogs_fit_full_p_ns_rt <- add_criterion(frogs_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-frogs_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PDeltaIndex1_s + abundance_s, family = poisson())
-
-frogs_m1_p_ns_rt <- brm(
-  frogs_bf_mean + frogs_bf_delta + frogs_bf_abun + frogs_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$frogs, prior = frogs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-frogs_m1_p_ns_rt <- add_criterion(frogs_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(frogs_fit_full_p_ns_rt, frogs_m1_p_ns_rt)
-summary(frogs_m1_p_ns_rt)
-
-frogs_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PDeltaIndex1_s, family = negbinomial())
-
-frogs_m2_p_ns_rt <- brm(
-  frogs_bf_mean + frogs_bf_delta + frogs_bf_abun_1 + frogs_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$frogs, prior = frogs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-frogs_m2_p_ns_rt <- add_criterion(frogs_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(frogs_fit_full_p_ns_rt, frogs_m1_p_ns_rt, frogs_m2_p_ns_rt)
-summary(frogs_m2_p_ns_rt)
-
-frogs_bf_rich_2    <- bf(raw_rich ~ R_RegTime_s + abundance_s, family = poisson())
-
-frogs_m3_p_ns_rt <- brm(
-  frogs_bf_mean + frogs_bf_delta + frogs_bf_abun_1 + frogs_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$frogs, prior = frogs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-frogs_m3_p_ns_rt <- add_criterion(frogs_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(frogs_fit_full_p_ns_rt, frogs_m1_p_ns_rt, frogs_m2_p_ns_rt, frogs_m3_p_ns_rt)
-summary(frogs_m3_p_ns_rt)
-
-frogs_bf_abun_2   <- bf(abundance ~ PDeltaIndex1_s, family = negbinomial())
-
-frogs_m4_p_ns_rt <- brm(
-  frogs_bf_mean + frogs_bf_delta + frogs_bf_abun_2 + frogs_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$frogs, prior = frogs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-frogs_m4_p_ns_rt <- add_criterion(frogs_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(frogs_fit_full_p_ns_rt, frogs_m1_p_ns_rt, frogs_m2_p_ns_rt, frogs_m3_p_ns_rt, frogs_m4_p_ns_rt)
-summary(frogs_m4_p_ns_rt)
-
-frogs_bf_rich_3    <- bf(raw_rich ~ R_RegTime_s, family = poisson())
-
-frogs_m5_p_ns_rt <- brm(
-  frogs_bf_mean + frogs_bf_delta + frogs_bf_abun_2 + frogs_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$frogs, prior = frogs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-frogs_m5_p_ns_rt <- add_criterion(frogs_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(frogs_fit_full_p_ns_rt, frogs_m1_p_ns_rt, frogs_m2_p_ns_rt, frogs_m3_p_ns_rt, frogs_m4_p_ns_rt, frogs_m5_p_ns_rt)
-summary(frogs_m4_p_ns_rt) # Difference between 4 and 5 is not above the threshold,
-bayes_R2(frogs_m4_p_ns_rt) # but 4 still ranks higher
-
-### Frugivorous birds:
-
-#### Full (All paths)
-
-fbirds_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-fbirds_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-fbirds_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-fbirds_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_negbinomial())
-
-fbirds_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(4, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(1, 0.5), class = shape, resp = rawrich)
-)
-fbirds_fit_full_p_ns_rt <- brm(
-  fbirds_bf_mean + fbirds_bf_delta + fbirds_bf_abun + fbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$f_birds, prior = fbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(fbirds_fit_full_p_ns_rt)
-pp_check(fbirds_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("FBirds - Abundance")
-pp_check(fbirds_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("FBirds - Richness")
-pp_check(fbirds_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(fbirds_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-fbirds_fit_full_p_ns_rt <- add_criterion(fbirds_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-fbirds_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-
-fbirds_m1_p_ns_rt <- brm(
-  fbirds_bf_mean + fbirds_bf_delta + fbirds_bf_abun_1 + fbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$f_birds, prior = fbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-fbirds_m1_p_ns_rt <- add_criterion(fbirds_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(fbirds_fit_full_p_ns_rt, fbirds_m1_p_ns_rt)
-summary(fbirds_m1_p_ns_rt)
-
-fbirds_bf_abun_2   <- bf(abundance ~ PDeltaIndex1_s, family = zero_inflated_negbinomial())
-
-fbirds_m2_p_ns_rt <- brm(
-  fbirds_bf_mean + fbirds_bf_delta + fbirds_bf_abun_2 + fbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$f_birds, prior = fbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-fbirds_m2_p_ns_rt <- add_criterion(fbirds_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(fbirds_fit_full_p_ns_rt, fbirds_m1_p_ns_rt, fbirds_m2_p_ns_rt)
-summary(fbirds_m2_p_ns_rt)
-
-fbirds_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_negbinomial())
-
-fbirds_m3_p_ns_rt <- brm(
-  fbirds_bf_mean + fbirds_bf_delta + fbirds_bf_abun_2 + fbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$f_birds, prior = fbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-fbirds_m3_p_ns_rt <- add_criterion(fbirds_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(fbirds_fit_full_p_ns_rt, fbirds_m1_p_ns_rt, fbirds_m2_p_ns_rt, fbirds_m3_p_ns_rt)
-summary(fbirds_m3_p_ns_rt)
-
-fbirds_bf_abun_3   <- bf(abundance ~ 1, family = zero_inflated_negbinomial())
-fbirds_priors_p_ns_rt_2 <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(gamma(4, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(1, 0.5), class = shape, resp = rawrich)
-)
-
-fbirds_m4_p_ns_rt <- brm(
-  fbirds_bf_mean + fbirds_bf_delta + fbirds_bf_abun_3 + fbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$f_birds, prior = fbirds_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-fbirds_m4_p_ns_rt <- add_criterion(fbirds_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(fbirds_fit_full_p_ns_rt, fbirds_m1_p_ns_rt, fbirds_m2_p_ns_rt, fbirds_m3_p_ns_rt, fbirds_m4_p_ns_rt)
-summary(fbirds_m4_p_ns_rt)
-
-fbirds_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = zero_inflated_negbinomial())
-
-fbirds_m5_p_ns_rt <- brm(
-  fbirds_bf_mean + fbirds_bf_delta + fbirds_bf_abun_3 + fbirds_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$f_birds, prior = fbirds_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-fbirds_m5_p_ns_rt <- add_criterion(fbirds_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(fbirds_fit_full_p_ns_rt, fbirds_m1_p_ns_rt, fbirds_m2_p_ns_rt, fbirds_m3_p_ns_rt, fbirds_m4_p_ns_rt, fbirds_m5_p_ns_rt)
-summary(fbirds_m5_p_ns_rt)
-
-fbirds_bf_rich_3    <- bf(raw_rich ~ abundance_s, family = zero_inflated_negbinomial())
-
-fbirds_m6_p_ns_rt <- brm(
-  fbirds_bf_mean + fbirds_bf_delta + fbirds_bf_abun_3 + fbirds_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$f_birds, prior = fbirds_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-fbirds_m6_p_ns_rt <- add_criterion(fbirds_m6_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(fbirds_fit_full_p_ns_rt, fbirds_m1_p_ns_rt, fbirds_m2_p_ns_rt, fbirds_m3_p_ns_rt, fbirds_m4_p_ns_rt, fbirds_m5_p_ns_rt, fbirds_m6_p_ns_rt)
-summary(fbirds_m6_p_ns_rt)
-bayes_R2(fbirds_m6_p_ns_rt)
-
-### Ground-dwelling birds:
-
-#### Full (All paths)
-
-gbirds_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-gbirds_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-gbirds_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-gbirds_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_poisson())
-
-gbirds_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(1, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich)
-)
-gbirds_fit_full_p_ns_rt <- brm(
-  gbirds_bf_mean + gbirds_bf_delta + gbirds_bf_abun + gbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_birds, prior = gbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
-)
-
-summary(gbirds_fit_full_p_ns_rt)
-pp_check(gbirds_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("GBirds - Abundance")
-pp_check(gbirds_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("GBirds - Richness")
-pp_check(gbirds_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(gbirds_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-gbirds_fit_full_p_ns_rt <- add_criterion(gbirds_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-gbirds_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-
-gbirds_m1_p_ns_rt <- brm(
-  gbirds_bf_mean + gbirds_bf_delta + gbirds_bf_abun_1 + gbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_birds, prior = gbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
-)
-gbirds_m1_p_ns_rt <- add_criterion(gbirds_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gbirds_fit_full_p_ns_rt, gbirds_m1_p_ns_rt)
-summary(gbirds_m1_p_ns_rt)
-
-gbirds_bf_abun_2   <- bf(abundance ~ PDeltaIndex1_s, family = zero_inflated_negbinomial())
-
-gbirds_m2_p_ns_rt <- brm(
-  gbirds_bf_mean + gbirds_bf_delta + gbirds_bf_abun_2 + gbirds_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_birds, prior = gbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
-)
-gbirds_m2_p_ns_rt <- add_criterion(gbirds_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gbirds_fit_full_p_ns_rt, gbirds_m1_p_ns_rt, gbirds_m2_p_ns_rt)
-summary(gbirds_m2_p_ns_rt)
-
-gbirds_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_poisson())
-
-gbirds_m3_p_ns_rt <- brm(
-  gbirds_bf_mean + gbirds_bf_delta + gbirds_bf_abun_2 + gbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_birds, prior = gbirds_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
-)
-gbirds_m3_p_ns_rt <- add_criterion(gbirds_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gbirds_fit_full_p_ns_rt, gbirds_m1_p_ns_rt, gbirds_m2_p_ns_rt, gbirds_m3_p_ns_rt)
-summary(gbirds_m3_p_ns_rt)
-
-gbirds_bf_abun_3   <- bf(abundance ~ 1, family = zero_inflated_negbinomial())
-gbirds_priors_p_ns_rt_2 <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(gamma(1, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich)
-)
-
-gbirds_m4_p_ns_rt <- brm(
-  gbirds_bf_mean + gbirds_bf_delta + gbirds_bf_abun_3 + gbirds_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_birds, prior = gbirds_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
-)
-gbirds_m4_p_ns_rt <- add_criterion(gbirds_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gbirds_fit_full_p_ns_rt, gbirds_m1_p_ns_rt, gbirds_m2_p_ns_rt, gbirds_m3_p_ns_rt, gbirds_m4_p_ns_rt)
-summary(gbirds_m4_p_ns_rt)
-
-gbirds_bf_rich_2    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = zero_inflated_poisson())
-
-gbirds_m5_p_ns_rt <- brm(
-  gbirds_bf_mean + gbirds_bf_delta + gbirds_bf_abun_3 + gbirds_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_birds, prior = gbirds_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000, control = list(adapt_delta = 0.9)
-)
-gbirds_m5_p_ns_rt <- add_criterion(gbirds_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gbirds_fit_full_p_ns_rt, gbirds_m1_p_ns_rt, gbirds_m2_p_ns_rt, gbirds_m3_p_ns_rt, gbirds_m4_p_ns_rt, gbirds_m5_p_ns_rt)
-summary(gbirds_m5_p_ns_rt)
-bayes_R2(gbirds_m5_p_ns_rt)
-
-### Ground mammals:
-
-#### Full (All paths)
-
-gmmls_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-gmmls_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-gmmls_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-gmmls_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_poisson())
-
-gmmls_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(3, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich)
-)
-gmmls_fit_full_p_ns_rt <- brm(
-  gmmls_bf_mean + gmmls_bf_delta + gmmls_bf_abun + gmmls_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_mmls, prior = gmmls_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(gmmls_fit_full_p_ns_rt)
-pp_check(gmmls_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("GMammals - Abundance")
-pp_check(gmmls_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("GMammals - Richness")
-pp_check(gmmls_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(gmmls_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-gmmls_fit_full_p_ns_rt <- add_criterion(gmmls_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-gmmls_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-
-gmmls_m1_p_ns_rt <- brm(
-  gmmls_bf_mean + gmmls_bf_delta + gmmls_bf_abun_1 + gmmls_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_mmls, prior = gmmls_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-gmmls_m1_p_ns_rt <- add_criterion(gmmls_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gmmls_fit_full_p_ns_rt, gmmls_m1_p_ns_rt)
-summary(gmmls_m1_p_ns_rt)
-
-gmmls_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_poisson())
-
-gmmls_m2_p_ns_rt <- brm(
-  gmmls_bf_mean + gmmls_bf_delta + gmmls_bf_abun_1 + gmmls_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_mmls, prior = gmmls_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-gmmls_m2_p_ns_rt <- add_criterion(gmmls_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gmmls_fit_full_p_ns_rt, gmmls_m1_p_ns_rt, gmmls_m2_p_ns_rt)
-summary(gmmls_m2_p_ns_rt)
-
-gmmls_bf_rich_2    <- bf(raw_rich ~ R_RegTime_s + abundance_s, family = zero_inflated_poisson())
-
-gmmls_m3_p_ns_rt <- brm(
-  gmmls_bf_mean + gmmls_bf_delta + gmmls_bf_abun_1 + gmmls_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_mmls, prior = gmmls_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-gmmls_m3_p_ns_rt <- add_criterion(gmmls_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gmmls_fit_full_p_ns_rt, gmmls_m1_p_ns_rt, gmmls_m2_p_ns_rt, gmmls_m3_p_ns_rt)
-summary(gmmls_m3_p_ns_rt)
-
-gmmls_bf_abun_2   <- bf(abundance ~ PMeanIndex1_s, family = zero_inflated_negbinomial())
-
-gmmls_m4_p_ns_rt <- brm(
-  gmmls_bf_mean + gmmls_bf_delta + gmmls_bf_abun_2 + gmmls_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_mmls, prior = gmmls_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-gmmls_m4_p_ns_rt <- add_criterion(gmmls_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gmmls_fit_full_p_ns_rt, gmmls_m1_p_ns_rt, gmmls_m2_p_ns_rt, gmmls_m3_p_ns_rt, gmmls_m4_p_ns_rt)
-summary(gmmls_m4_p_ns_rt)
-
-gmmls_bf_rich_3    <- bf(raw_rich ~ abundance_s, family = zero_inflated_poisson())
-
-gmmls_m5_p_ns_rt <- brm(
-  gmmls_bf_mean + gmmls_bf_delta + gmmls_bf_abun_2 + gmmls_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$g_mmls, prior = gmmls_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-gmmls_m5_p_ns_rt <- add_criterion(gmmls_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(gmmls_fit_full_p_ns_rt, gmmls_m1_p_ns_rt, gmmls_m2_p_ns_rt, gmmls_m3_p_ns_rt, gmmls_m4_p_ns_rt, gmmls_m5_p_ns_rt)
-summary(gmmls_m5_p_ns_rt)
-bayes_R2(gmmls_m5_p_ns_rt)
-
-### Leaf-litter arthropods:
-
-#### Full (All paths)
-
-llart_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-llart_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-llart_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-llart_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-llart_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(8, 1), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(3, 0.5), class = shape, resp = rawrich)
-)
-llart_fit_full_p_ns_rt <- brm(
-  llart_bf_mean + llart_bf_delta + llart_bf_abun + llart_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$ll_art, prior = llart_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(llart_fit_full_p_ns_rt)
-pp_check(llart_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Arthropods - Abundance")
-pp_check(llart_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Arthropods - Richness")
-pp_check(llart_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(llart_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-llart_fit_full_p_ns_rt <- add_criterion(llart_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-llart_bf_abun_1   <- bf(abundance ~ PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-
-llart_m1_p_ns_rt <- brm(
-  llart_bf_mean + llart_bf_delta + llart_bf_abun_1 + llart_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$ll_art, prior = llart_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-llart_m1_p_ns_rt <- add_criterion(llart_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(llart_fit_full_p_ns_rt, llart_m1_p_ns_rt)
-summary(llart_m1_p_ns_rt)
-
-llart_bf_abun_2   <- bf(abundance ~ PMeanIndex1_s, family = negbinomial())
-
-llart_m2_p_ns_rt <- brm(
-  llart_bf_mean + llart_bf_delta + llart_bf_abun_2 + llart_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$ll_art, prior = llart_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-llart_m2_p_ns_rt <- add_criterion(llart_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(llart_fit_full_p_ns_rt, llart_m1_p_ns_rt, llart_m2_p_ns_rt)
-summary(llart_m2_p_ns_rt)
-
-llart_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-llart_m3_p_ns_rt <- brm(
-  llart_bf_mean + llart_bf_delta + llart_bf_abun_2 + llart_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$ll_art, prior = llart_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-llart_m3_p_ns_rt <- add_criterion(llart_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(llart_fit_full_p_ns_rt, llart_m1_p_ns_rt, llart_m2_p_ns_rt, llart_m3_p_ns_rt)
-summary(llart_m3_p_ns_rt)
-
-llart_bf_rich_2    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-llart_m4_p_ns_rt <- brm(
-  llart_bf_mean + llart_bf_delta + llart_bf_abun_2 + llart_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$ll_art, prior = llart_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-llart_m4_p_ns_rt <- add_criterion(llart_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(llart_fit_full_p_ns_rt, llart_m1_p_ns_rt, llart_m2_p_ns_rt, llart_m3_p_ns_rt, llart_m4_p_ns_rt)
-summary(llart_m4_p_ns_rt)
-
-llart_bf_rich_3    <- bf(raw_rich ~ abundance_s, family = negbinomial())
-
-llart_m5_p_ns_rt <- brm(
-  llart_bf_mean + llart_bf_delta + llart_bf_abun_2 + llart_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$ll_art, prior = llart_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-llart_m5_p_ns_rt <- add_criterion(llart_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(llart_fit_full_p_ns_rt, llart_m1_p_ns_rt, llart_m2_p_ns_rt, llart_m3_p_ns_rt, llart_m4_p_ns_rt, llart_m5_p_ns_rt)
-summary(llart_m5_p_ns_rt)
-bayes_R2(llart_m5_p_ns_rt)
-
-### Moths:
-
-#### Full (All paths)
-
-moths_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-moths_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-moths_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = negbinomial())
-moths_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-moths_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(8, 1), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(4, 0.5), class = shape, resp = rawrich)
-)
-moths_fit_full_p_ns_rt <- brm(
-  moths_bf_mean + moths_bf_delta + moths_bf_abun + moths_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$moths, prior = moths_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(moths_fit_full_p_ns_rt)
-pp_check(moths_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Moths - Abundance")
-pp_check(moths_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Moths - Richness")
-pp_check(moths_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(moths_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-moths_fit_full_p_ns_rt <- add_criterion(moths_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-moths_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PDeltaIndex1_s, family = negbinomial())
-
-moths_m1_p_ns_rt <- brm(
-  moths_bf_mean + moths_bf_delta + moths_bf_abun_1 + moths_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$moths, prior = moths_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-moths_m1_p_ns_rt <- add_criterion(moths_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(moths_fit_full_p_ns_rt, moths_m1_p_ns_rt)
-summary(moths_m1_p_ns_rt)
-
-moths_bf_rich_1    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + abundance_s, family = negbinomial())
-
-moths_m2_p_ns_rt <- brm(
-  moths_bf_mean + moths_bf_delta + moths_bf_abun_1 + moths_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$moths, prior = moths_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-moths_m2_p_ns_rt <- add_criterion(moths_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(moths_fit_full_p_ns_rt, moths_m1_p_ns_rt, moths_m2_p_ns_rt)
-summary(moths_m2_p_ns_rt)
-
-moths_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = negbinomial())
-
-moths_m3_p_ns_rt <- brm(
-  moths_bf_mean + moths_bf_delta + moths_bf_abun_1 + moths_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$moths, prior = moths_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-moths_m3_p_ns_rt <- add_criterion(moths_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(moths_fit_full_p_ns_rt, moths_m1_p_ns_rt, moths_m2_p_ns_rt, moths_m3_p_ns_rt)
-summary(moths_m3_p_ns_rt)
-
-moths_bf_rich_3    <- bf(raw_rich ~ abundance_s, family = negbinomial())
-
-moths_m4_p_ns_rt <- brm(
-  moths_bf_mean + moths_bf_delta + moths_bf_abun_1 + moths_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$moths, prior = moths_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-moths_m4_p_ns_rt <- add_criterion(moths_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(moths_fit_full_p_ns_rt, moths_m1_p_ns_rt, moths_m2_p_ns_rt, moths_m3_p_ns_rt, moths_m4_p_ns_rt)
-summary(moths_m4_p_ns_rt)
-
-moths_bf_abun_2   <- bf(abundance ~ R_RegTime_s, family = negbinomial())
-
-moths_m5_p_ns_rt <- brm(
-  moths_bf_mean + moths_bf_delta + moths_bf_abun_2 + moths_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$moths, prior = moths_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-moths_m5_p_ns_rt <- add_criterion(moths_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(moths_fit_full_p_ns_rt, moths_m1_p_ns_rt, moths_m2_p_ns_rt, moths_m3_p_ns_rt, moths_m4_p_ns_rt, moths_m5_p_ns_rt)
-summary(moths_m5_p_ns_rt)
-
-moths_bf_abun_3   <- bf(abundance ~ 1, family = negbinomial())
-moths_priors_p_ns_rt_2 <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(gamma(8, 1), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(4, 0.5), class = shape, resp = rawrich)
-)
-
-moths_m6_p_ns_rt <- brm(
-  moths_bf_mean + moths_bf_delta + moths_bf_abun_3 + moths_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$moths, prior = moths_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-moths_m6_p_ns_rt <- add_criterion(moths_m6_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(moths_fit_full_p_ns_rt, moths_m1_p_ns_rt, moths_m2_p_ns_rt, moths_m3_p_ns_rt, moths_m4_p_ns_rt, moths_m5_p_ns_rt, moths_m6_p_ns_rt)
-summary(moths_m6_p_ns_rt)
-bayes_R2(moths_m6_p_ns_rt)
-
-### Nocturnal insects:
-
-#### Full (All paths)
-
-nocin_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-nocin_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-nocin_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = hurdle_lognormal())
-nocin_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-nocin_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(8, 1), class = shape, resp = rawrich)
-)
-nocin_fit_full_p_ns_rt <- brm(
-  nocin_bf_mean + nocin_bf_delta + nocin_bf_abun + nocin_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$noc_insc, prior = nocin_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(nocin_fit_full_p_ns_rt)
-pp_check(nocin_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Noc Insects - Abundance")
-pp_check(nocin_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Noc Insects - Richness")
-pp_check(nocin_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(nocin_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-nocin_fit_full_p_ns_rt <- add_criterion(nocin_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-nocin_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s, family = hurdle_lognormal())
-
-nocin_m1_p_ns_rt <- brm(
-  nocin_bf_mean + nocin_bf_delta + nocin_bf_abun_1 + nocin_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$noc_insc, prior = nocin_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-nocin_m1_p_ns_rt <- add_criterion(nocin_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(nocin_fit_full_p_ns_rt, nocin_m1_p_ns_rt)
-summary(nocin_m1_p_ns_rt)
-
-nocin_bf_abun_2   <- bf(abundance ~ PMeanIndex1_s, family = hurdle_lognormal())
-
-nocin_m2_p_ns_rt <- brm(
-  nocin_bf_mean + nocin_bf_delta + nocin_bf_abun_2 + nocin_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$noc_insc, prior = nocin_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-nocin_m2_p_ns_rt <- add_criterion(nocin_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(nocin_fit_full_p_ns_rt, nocin_m1_p_ns_rt, nocin_m2_p_ns_rt)
-summary(nocin_m2_p_ns_rt)
-
-nocin_bf_abun_3   <- bf(abundance ~ 1, family = hurdle_lognormal())
-nocin_priors_p_ns_rt_2 <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(8, 1), class = shape, resp = rawrich)
-)
-
-nocin_m3_p_ns_rt <- brm(
-  nocin_bf_mean + nocin_bf_delta + nocin_bf_abun_3 + nocin_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$noc_insc, prior = nocin_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-nocin_m3_p_ns_rt <- add_criterion(nocin_m3_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(nocin_fit_full_p_ns_rt, nocin_m1_p_ns_rt, nocin_m2_p_ns_rt, nocin_m3_p_ns_rt)
-summary(nocin_m3_p_ns_rt)
-
-nocin_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-nocin_m4_p_ns_rt <- brm(
-  nocin_bf_mean + nocin_bf_delta + nocin_bf_abun_3 + nocin_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$noc_insc, prior = nocin_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-nocin_m4_p_ns_rt <- add_criterion(nocin_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(nocin_fit_full_p_ns_rt, nocin_m1_p_ns_rt, nocin_m2_p_ns_rt, nocin_m3_p_ns_rt, nocin_m4_p_ns_rt)
-summary(nocin_m4_p_ns_rt)
-
-nocin_bf_rich_2    <- bf(raw_rich ~ PDeltaIndex1_s + abundance_s, family = negbinomial())
-
-nocin_m5_p_ns_rt <- brm(
-  nocin_bf_mean + nocin_bf_delta + nocin_bf_abun_3 + nocin_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$noc_insc, prior = nocin_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-nocin_m5_p_ns_rt <- add_criterion(nocin_m5_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(nocin_fit_full_p_ns_rt, nocin_m1_p_ns_rt, nocin_m2_p_ns_rt, nocin_m3_p_ns_rt, nocin_m4_p_ns_rt, nocin_m5_p_ns_rt)
-summary(nocin_m5_p_ns_rt)
-
-nocin_bf_rich_3    <- bf(raw_rich ~ abundance_s, family = negbinomial())
-
-nocin_m6_p_ns_rt <- brm(
-  nocin_bf_mean + nocin_bf_delta + nocin_bf_abun_3 + nocin_bf_rich_3 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$noc_insc, prior = nocin_priors_p_ns_rt_2,
-  cores = 4, chains = 4, iter = 2000
-)
-nocin_m6_p_ns_rt <- add_criterion(nocin_m6_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(nocin_fit_full_p_ns_rt, nocin_m1_p_ns_rt, nocin_m2_p_ns_rt, nocin_m3_p_ns_rt, nocin_m4_p_ns_rt, nocin_m5_p_ns_rt, nocin_m6_p_ns_rt)
-summary(nocin_m6_p_ns_rt)
-bayes_R2(nocin_m6_p_ns_rt)
-
-### Seedlings:
-
-#### Full (All paths)
-
-sdlngs_bf_mean <- bf(PMeanIndex1 ~ R_RegTime_s, family = gaussian())
-sdlngs_bf_delta <- bf(PDeltaIndex1 ~ R_RegTime_s, family = gaussian())
-sdlngs_bf_abun   <- bf(abundance ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-sdlngs_bf_rich    <- bf(raw_rich ~ R_RegTime_s + PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_negbinomial())
-
-sdlngs_priors_p_ns_rt <- c(
-  prior(normal(0, 1), class = b, resp = PMeanIndex1),
-  prior(normal(0, 1), class = b, resp = PDeltaIndex1),
-  prior(normal(0, 1), class = b, resp = abundance),
-  prior(gamma(4, 0.5), class = shape, resp = abundance),
-  prior(normal(0, 1), class = b, resp = rawrich),
-  prior(gamma(8, 1), class = shape, resp = rawrich)
-)
-sdlngs_fit_full_p_ns_rt <- brm(
-  sdlngs_bf_mean + sdlngs_bf_delta + sdlngs_bf_abun + sdlngs_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sdlngs, prior = sdlngs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-
-summary(sdlngs_fit_full_p_ns_rt)
-pp_check(sdlngs_fit_full_p_ns_rt, resp = "abundance", ndraws = 100) + ggtitle("Seedlings - Abundance")
-pp_check(sdlngs_fit_full_p_ns_rt, resp = "rawrich", ndraws = 100) + ggtitle("Seedlings - Richness")
-pp_check(sdlngs_fit_full_p_ns_rt, resp = "abundance", type = "stat_2d", 
-         stat = c("mean", "sd"))
-pp_check(sdlngs_fit_full_p_ns_rt, resp = "rawrich", type = "stat_2d", 
-         stat = c("mean", "sd"))
-
-#### Model selection:
-# elpd difference needs to be larger than twice its standard error
-
-sdlngs_fit_full_p_ns_rt <- add_criterion(sdlngs_fit_full_p_ns_rt, "loo", moment_match = TRUE)
-
-sdlngs_bf_abun_1   <- bf(abundance ~ R_RegTime_s + PDeltaIndex1_s, family = zero_inflated_negbinomial())
-
-sdlngs_m1_p_ns_rt <- brm(
-  sdlngs_bf_mean + sdlngs_bf_delta + sdlngs_bf_abun_1 + sdlngs_bf_rich + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sdlngs, prior = sdlngs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sdlngs_m1_p_ns_rt <- add_criterion(sdlngs_m1_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sdlngs_fit_full_p_ns_rt, sdlngs_m1_p_ns_rt)
-summary(sdlngs_m1_p_ns_rt)
-
-sdlngs_bf_rich_1    <- bf(raw_rich ~ PMeanIndex1_s + PDeltaIndex1_s + abundance_s, family = zero_inflated_negbinomial())
-
-sdlngs_m2_p_ns_rt <- brm(
-  sdlngs_bf_mean + sdlngs_bf_delta + sdlngs_bf_abun_1 + sdlngs_bf_rich_1 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sdlngs, prior = sdlngs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sdlngs_m2_p_ns_rt <- add_criterion(sdlngs_m2_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sdlngs_fit_full_p_ns_rt, sdlngs_m1_p_ns_rt, sdlngs_m2_p_ns_rt)
-summary(sdlngs_m2_p_ns_rt)
-
-sdlngs_bf_abun_2   <- bf(abundance ~ R_RegTime_s, family = zero_inflated_negbinomial())
-sdlngs_bf_rich_2    <- bf(raw_rich ~ PMeanIndex1_s + abundance_s, family = zero_inflated_negbinomial())
-
-sdlngs_m4_p_ns_rt <- brm(
-  sdlngs_bf_mean + sdlngs_bf_delta + sdlngs_bf_abun_2 + sdlngs_bf_rich_2 + set_rescor(FALSE), # covariance between abundance and richness already accounted for in the model
-  data = data_pasture$sdlngs, prior = sdlngs_priors_p_ns_rt,
-  cores = 4, chains = 4, iter = 2000
-)
-sdlngs_m4_p_ns_rt <- add_criterion(sdlngs_m4_p_ns_rt, "loo", moment_match = TRUE)
-
-loo_compare(sdlngs_fit_full_p_ns_rt, sdlngs_m1_p_ns_rt, sdlngs_m2_p_ns_rt, sdlngs_m4_p_ns_rt)
-summary(sdlngs_m4_p_ns_rt)
-bayes_R2(sdlngs_m4_p_ns_rt)
+lapply(data_cacao, function(df) cor(df$CMeanIndex1_s, df$R_RegTime_s))
+lapply(data_cacao, function(df) cor(df$R_RegTime_s, df$CDeltaIndex1_s))
+lapply(data_cacao, function(df) cor(df$R_RegTime_s, df$abundance_s))

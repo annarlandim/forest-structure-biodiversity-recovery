@@ -25,7 +25,10 @@ pkgs <- c(
   "DescTools", # Winsorize
   "brms", # SEMs
   "car", # vif to check correlation
-  "GGally")
+  "GGally",
+  "purrr",
+  "loo"
+  )
 
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing)) install.packages(missing)
