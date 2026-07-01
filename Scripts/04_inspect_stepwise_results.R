@@ -95,3 +95,108 @@ moths_c_raw_nort <- show_selected("moths", "c", "raw", "nort")
 llart_c_raw_nort <- show_selected("ll_art", "c", "raw", "nort")
 nocin_c_raw_nort <- show_selected("noc_insc", "c", "raw", "nort")
 sdlngs_c_raw_nort <- show_selected("sdlngs", "c", "raw", "nort")
+
+# Checking which ones ended with "significantly worse" which might have stopped before they should:
+
+log_lines <- readLines(here("Output/stepwise_run.log"))
+log_lines[grep("STOP \\(significantly worse\\)", log_lines)]
+
+log_lines2 <- readLines(here("Output/stepwise_run2.log"))
+log_lines2[grep("STOP \\(significantly worse\\)", log_lines2)]
+
+
+## For every taxon×section where the loop terminated via LOO-stop (i.e.
+## the buggy `lc_print_stop` could have fired in the wrong direction),
+## load the selected step and the rejected next step, run loo_compare with
+## named models, and classify the STOP as:
+##
+##   "correct"  — rejected (simpler) model was meaningfully WORSE; revert OK
+##   "bug"      — rejected (simpler) model was meaningfully BETTER; revert WRONG
+##   "tied"     — models indistinguishable; revert kept the more complex one
+##                (defensible but not parsimony-optimal)
+##   "clean"    — no rejected step file; loop ended via all-paths-protected
+##
+## Writes Output/model_selection_stepwise/stop_diagnosis.csv
+
+run_summary <- read.csv(
+  here("Output/model_selection_stepwise/run_summary.csv"),
+  stringsAsFactors = FALSE
+)
+
+## Latest completed entry per tag
+completed <- run_summary %>%
+  mutate(timestamp = as.POSIXct(timestamp)) %>%
+  group_by(taxon, ds, rich, rt) %>%
+  slice_max(timestamp, n = 1) %>%
+  ungroup() %>%
+  filter(status == "completed") %>%
+  arrange(ds, rich, rt, taxon)
+
+## ── Per-tag diagnosis ────────────────────────────────────────────────────────
+diagnose_one <- function(taxon, ds, rich, rt, selected_step) {
+  tag       <- paste(taxon, ds, rich, rt, sep = "_")
+  prev_path <- here("Output/Models_stepwise",
+                    sprintf("%s_step%d.rds", tag, selected_step))
+  next_path <- here("Output/Models_stepwise",
+                    sprintf("%s_step%d.rds", tag, selected_step + 1L))
+  
+  if (!file.exists(next_path)) {
+    cat(sprintf("[clean]   %s — no rejected step file\n", tag))
+    return(data.frame(
+      tag = tag, selected_step = selected_step,
+      classification = "clean", elpd_diff = NA, se_diff = NA,
+      stringsAsFactors = FALSE
+    ))
+  }
+  
+  prev_fit <- readRDS(prev_path)
+  new_fit  <- readRDS(next_path)
+  
+  ## Attach LOO if missing
+  if (is.null(prev_fit$criteria$loo))
+    prev_fit <- add_criterion(prev_fit, "loo", moment_match = TRUE)
+  if (is.null(new_fit$criteria$loo))
+    new_fit  <- add_criterion(new_fit, "loo", moment_match = TRUE)
+  
+  ## Pass as named list so rownames are interpretable
+  lc <- loo_compare(list(prev = loo(prev_fit), new = loo(new_fit)))
+  
+  row1     <- rownames(lc)[1]   # better
+  row2     <- rownames(lc)[2]   # worse
+  d        <- abs(lc[2, "elpd_diff"])
+  se       <- lc[2, "se_diff"]
+  meaningful <- d > 2 * se
+  
+  classification <- if (!meaningful) {
+    "tied"
+  } else if (row1 == "new") {
+    "bug"           # simpler model was better — buggy revert
+  } else {
+    "correct"       # simpler model was worse — correct revert
+  }
+  
+  cat(sprintf("[%s] %s  better=%s, |d|=%.2f, 2se=%.2f\n",
+              classification, tag, row1, d, 2 * se))
+  
+  data.frame(
+    tag = tag, selected_step = selected_step,
+    classification = classification,
+    better_model = row1,
+    elpd_diff = d, se_diff = se,
+    stringsAsFactors = FALSE
+  )
+}
+
+## ── Run diagnostic across all completed tags ─────────────────────────────────
+out <- lapply(seq_len(nrow(completed)), function(i) {
+  r <- completed[i, ]
+  diagnose_one(r$taxon, r$ds, r$rich, r$rt, r$selected_step)
+})
+out <- bind_rows(out)
+
+cat("\n=== Summary ===\n")
+print(table(out$classification))
+
+out_path <- here("Output/model_selection_stepwise/stop_diagnosis.csv")
+write.csv(out, out_path, row.names = FALSE)
+cat(sprintf("\nSaved: %s\n", out_path))

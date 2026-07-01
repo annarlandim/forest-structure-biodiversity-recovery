@@ -156,15 +156,25 @@ print_step_candidates <- function(cands, step_label) {
 
 ## LOO comparison: return TRUE (stop) if new model is significantly worse.
 lc_print_stop <- function(prev_fit, new_fit, label = "") {
-  lc <- loo_compare(prev_fit, new_fit)
+  lc <- loo_compare(list(prev_fit = prev_fit, new_fit = new_fit))
   cat(sprintf("\nLOO comparison — %s:\n", label)); print(lc)
-  d    <- abs(lc[2, "elpd_diff"])
-  se   <- lc[2, "se_diff"]
-  stop <- d > 2 * se
-  cat(sprintf("  |elpd_diff|=%.2f,  2*se_diff=%.2f  =>  %s\n",
-              d, 2 * se,
-              if (stop) "STOP (significantly worse)" else "CONTINUE"))
-  stop
+  
+  ## loo_compare sorts best-first; row 2 is the worse model.
+  ## Only STOP if the NEW (simpler) model is meaningfully worse than prev.
+  ## If the new model is better or comparable, continue accepting it.
+  row2         <- rownames(lc)[2]
+  worse_is_new <- row2 == "new_fit"
+  d            <- abs(lc[2, "elpd_diff"])
+  se           <- lc[2, "se_diff"]
+  stop_flag    <- worse_is_new && d > 2 * se
+  
+  cat(sprintf(
+    "  |elpd_diff|=%.2f,  2*se_diff=%.2f,  worse=%s  =>  %s\n",
+    d, 2 * se, row2,
+    if (stop_flag) "STOP (new model significantly worse)"
+    else if (worse_is_new) "CONTINUE (new model worse but not significantly)"
+    else "CONTINUE (new model better or comparable)"))
+  stop_flag
 }
 
 ## Save LOO sequence, selected-model summary, and Bayes R2 to CSV.

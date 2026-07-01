@@ -184,7 +184,8 @@ data_all <- lapply(data_all, function(df) {
   df %>%
     mutate(MeanIndex1_s  = scale(MeanIndex1)[,1],
            DeltaIndex1_s = scale(DeltaIndex1)[,1],
-           abundance_s   = scale(abundance)[,1])
+           abundance_s   = scale(abundance)[,1],
+           R_RegTime_s = scale(R_RegTime)[,1])
 })
 
 ### Distributions and transformations

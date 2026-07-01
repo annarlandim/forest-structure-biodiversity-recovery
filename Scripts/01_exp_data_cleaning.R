@@ -357,20 +357,20 @@ cor(exp_data$mean_agb, exp_data$delta_agb, use = "complete.obs")
 cor(exp_data$mean_ssci, exp_data$delta_ssci, use = "complete.obs")
 
 ggpairs(data.frame(
-  mean_vvh_t = exp_data$mean_vvh^3,
+  # mean_vvh_t = exp_data$mean_vvh^3,
   mean_scl_t = exp_data$mean_scl^3,
-  mean_enl   = exp_data$mean_enl,
-  mean_mfc_t = exp_data$mean_mfc,
+  # mean_enl   = exp_data$mean_enl,
+  # mean_mfc_t = exp_data$mean_mfc,
   mean_cnh   = exp_data$mean_cnh,
   mean_agb_t = exp_data$mean_agb^(1/3),
   mean_ssci = exp_data$mean_ssci
 ))
 ggpairs(data.frame(
-  delta_vvh_t = exp_data$delta_vvh^(1/3),
+  # delta_vvh_t = exp_data$delta_vvh^(1/3),
   delta_scl_t = exp_data$delta_scl^2,
-  delta_enl   = exp_data$delta_enl,
-  delta_mfc_t = exp_data$delta_mfc^(1/3),
-  delta_cnh   = exp_data$delta_cnh,
+  # delta_enl   = exp_data$delta_enl,
+  # delta_mfc_t = exp_data$delta_mfc^(1/3),
+  delta_cnh   = sqrt(exp_data$delta_cnh),
   delta_agb_t = exp_data$delta_agb^(1/3),
   delta_ssci_t = log(exp_data$delta_ssci)
 ))
@@ -444,5 +444,29 @@ ggpairs(data.frame(
 #   delta_cnh   = exp_data$delta_cnh,
 #   delta_agb_t = exp_data$delta_agb^(1/3),
 # delta_ssci_t = log(exp_data$delta_ssci)
+# ))
+# dev.off()
+
+# png("Output/Figures/cors_means.2.png", width = 3000, height = 2000, res = 300)
+# ggpairs(data.frame(
+#   # mean_vvh_t = exp_data$mean_vvh^3,
+#   mean_scl_t = exp_data$mean_scl^3,
+#   # mean_enl   = exp_data$mean_enl,
+#   # mean_mfc_t = exp_data$mean_mfc,
+#   mean_cnh   = exp_data$mean_cnh,
+#   mean_agb_t = exp_data$mean_agb^(1/3),
+#   mean_ssci = exp_data$mean_ssci
+# ))
+# dev.off()
+# 
+# png("Output/Figures/cors_deltas.2.png", width = 3000, height = 2000, res = 300)
+# ggpairs(data.frame(
+#   # delta_vvh_t = exp_data$delta_vvh^(1/3),
+#   delta_scl_t = exp_data$delta_scl^2,
+#   # delta_enl   = exp_data$delta_enl,
+#   # delta_mfc_t = exp_data$delta_mfc^(1/3),
+#   delta_cnh   = sqrt(exp_data$delta_cnh),
+#   delta_agb_t = exp_data$delta_agb^(1/3),
+#   delta_ssci_t = log(exp_data$delta_ssci)
 # ))
 # dev.off()

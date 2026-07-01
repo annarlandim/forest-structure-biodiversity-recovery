@@ -1,0 +1,1 @@
+﻿suppressPackageStartupMessages(library(brms)); suppressPackageStartupMessages(library(here)); fit <- readRDS(here("Output/Models/ants_p_2.rds")); pt <- fit$prior; print(pt[, c("prior","class","resp"), drop=FALSE])

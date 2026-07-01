@@ -388,3 +388,163 @@ for (tx in names(winners_B)) {
 }
 
 cat("\n=== SEMs_pasture_final.R: loaded successfully ===\n")
+
+###############################################################
+## CONTINUATION of 05_SEMs_data_pasture_final.R  (v2 — all models)
+##
+## For data_pasture, for every taxon, reports the FOUR main models
+## (M1-M4), not just the winner:
+##   - summary()    for each of M1-M4            (from the fits)
+##   - loo_compare  the 4-model table            (saved CC output)
+##   - bayes_R2     for each of M1-M4            (computed per fit)
+##
+## Why bayes_R2 is recomputed: the Claude Code pipeline only saved
+## bayes_R2(winner_fit) to <tx>_*_bayes_r2.csv, so the saved files
+## hold the winner only. Since all four fits are loaded here for the
+## summaries anyway, R2 is taken from each fit. The LOO table IS the
+## saved 4-model comparison, so it is read from disk (not recomputed).
+##
+## Stage 2 (_5/_6) is ignored. Nothing is refit.
+## Memory-safe: one fit in memory at a time, then rm() + gc().
+##
+## Run standalone (after the models exist) or append to the main
+## script — it reads everything from disk and needs only:
+##   library(brms); library(here)   and the project working dir.
+##
+## File-name conventions (from the two pipelines):
+##   Section A  rr_rich_mn (rarefied) -> <tx>_a_<m>.rds
+##              loo: <tx>_a_stage1_loo.csv  win: <tx>_a_stage1_winner.csv
+##   Section B  raw_rich              -> <tx>_a_rr_<m>.rds
+##              loo: <tx>_a_rr_stage1_loo.csv  win: <tx>_a_rr_stage1_winner.csv
+###############################################################
+
+
+ms   <- here("Output/model_selection")
+mods <- here("Output/Models")
+dir.create(ms, showWarnings = FALSE, recursive = TRUE)
+
+taxa_all <- c("ants","bats","bees","dbtl","sbtl","frogs","ll_art","moths",
+              "bact","f_birds","g_birds","g_mmls","sdlngs","noc_insc")
+
+# ------------------------------------------------------------------ #
+# Helpers                                                             #
+# ------------------------------------------------------------------ #
+
+# robust winner-number reader from a saved *_stage1_winner.csv
+read_winner <- function(path) {
+  if (!file.exists(path)) return(NA_character_)
+  w <- tryCatch(read.csv(path, stringsAsFactors = FALSE), error = function(e) NULL)
+  if (is.null(w)) return(NA_character_)
+  for (cand in c("winner_number", "winner_num", "winner")) {
+    if (cand %in% names(w)) {
+      v  <- as.character(w[[cand]][1])
+      vn <- suppressWarnings(as.numeric(v))
+      if (!is.na(vn)) return(as.character(as.integer(vn)))
+      hit <- regmatches(v, regexpr("[0-9]+$", v))   # e.g. "bats_a_2" -> "2"
+      if (length(hit)) return(hit)
+    }
+  }
+  NA_character_
+}
+
+# print a saved loo_compare table (the 4-model Stage-1 comparison)
+print_loo <- function(path, label) {
+  cat("\n-- loo_compare (saved Claude Code output): ", label, " --\n", sep = "")
+  if (file.exists(path)) {
+    print(read.csv(path, stringsAsFactors = FALSE), row.names = FALSE)
+  } else {
+    cat("  [ ", basename(path), " not found ]\n", sep = "")
+  }
+}
+
+# tidy bayes_R2 -> long data.frame (one row per response)
+tidy_r2 <- function(fit, tx, section, m, winner_int) {
+  r2 <- tryCatch(bayes_R2(fit), error = function(e) NULL)
+  if (is.null(r2)) return(NULL)
+  df <- as.data.frame(r2)
+  data.frame(
+    taxon        = tx,
+    section      = section,
+    model        = paste0("M", m),
+    is_winner    = !is.na(winner_int) && m == winner_int,
+    response     = rownames(df),
+    R2_estimate  = round(df[["Estimate"]],  4),
+    R2_est_error = round(df[["Est.Error"]], 4),
+    R2_Q2.5      = round(df[["Q2.5"]],  4),
+    R2_Q97.5     = round(df[["Q97.5"]], 4),
+    stringsAsFactors = FALSE, row.names = NULL
+  )
+}
+
+# one section: per taxon, load M1-M4, print summary + R2, collect R2 rows
+run_section <- function(section_label, model_infix, loo_suffix, win_suffix) {
+  cat("\n\n##############################################################\n")
+  cat("##  ALL-MODELS REPORT — data_all — ", section_label, "\n", sep = "")
+  cat("##############################################################\n")
+  
+  r2_rows <- list()
+  for (tx in taxa_all) {
+    winner     <- read_winner(file.path(ms, paste0(tx, win_suffix)))
+    winner_int <- suppressWarnings(as.integer(winner))
+    
+    cat("\n================ ", tx, " | ", section_label,
+        " | winner = ", ifelse(is.na(winner), "?", paste0("M", winner)),
+        " ================\n", sep = "")
+    
+    print_loo(file.path(ms, paste0(tx, loo_suffix)), paste(tx, section_label))
+    
+    for (m in 1:4) {
+      f <- file.path(mods, paste0(tx, "_", model_infix, m, ".rds"))
+      if (!file.exists(f)) {
+        cat("\n  [ M", m, ": file missing — ", basename(f), " ]\n", sep = "")
+        next
+      }
+      fit <- readRDS(f)
+      
+      cat("\n----- ", tx, " | ", section_label, " | Model M", m,
+          if (!is.na(winner_int) && m == winner_int) "  (winner)" else "",
+          " -----\n", sep = "")
+      print(summary(fit))
+      
+      r2 <- tidy_r2(fit, tx, section_label, m, winner_int)
+      if (!is.null(r2)) {
+        cat("\n  bayes_R2 (M", m, "):\n", sep = "")
+        print(r2[, c("response", "R2_estimate", "R2_Q2.5", "R2_Q97.5")],
+              row.names = FALSE)
+        r2_rows[[length(r2_rows) + 1]] <- r2
+      }
+      
+      rm(fit); gc()
+    }
+  }
+  if (length(r2_rows)) do.call(rbind, r2_rows) else NULL
+}
+
+# ================================================================== #
+# Section A — rr_rich_mn (rarefied)   files: <tx>_p_<m>.rds           #
+# ================================================================== #
+r2_A <- run_section("rr_rich_mn", "p_", "_p_stage1_loo.csv", "_p_stage1_winner.csv")
+
+# ================================================================== #
+# Section B — raw_rich                files: <tx>_p_rr_<m>.rds        #
+# ================================================================== #
+r2_B <- run_section("raw_rich", "p_rr_", "_o_rr_stage1_loo.csv", "_p_rr_stage1_winner.csv")
+
+# ================================================================== #
+# Combined R2 tables                                                  #
+# ================================================================== #
+r2_pasture <- rbind(r2_A, r2_B)
+
+cat("\n\n=========== bayes_R2 — ALL models, Pasture taxa (long, all responses) ===========\n")
+print(r2_pasture, row.names = FALSE)
+
+compact <- r2_pasture[grepl("rich|abund", r2_pasture$response, ignore.case = TRUE),
+                  c("taxon", "section", "model", "is_winner", "response", "R2_estimate")]
+cat("\n=========== compact: richness & abundance R2 per model ===========\n")
+print(compact, row.names = FALSE)
+
+# write.csv(r2_all,
+# here("Output/model_selection/data_pasture_allmodels_bayes_r2.csv"),
+# row.names = FALSE)
+cat("\nWritten: ",
+    here("Output/model_selection/data_pasture_allmodels_bayes_r2.csv"), "\n", sep = "")
