@@ -35,8 +35,8 @@ ehb <- read.csv2("Data/Raw/Explanatory/reassembly_tls_singlescan_data_all.csv")
 str(ehb)
 
 ## Above-ground biomass (Escobar et al. 2025)
-agb <- read.csv("Data/Raw/Explanatory/tree_data_measures (1).csv")
-str(agb)
+agb_raw <- read.csv("Data/Raw/Explanatory/tree_data_measures (1).csv")
+str(agb_raw)
 tree <- read.csv("Data/Raw/Explanatory/Trees.csv")
 str(tree)
 
@@ -79,33 +79,9 @@ v_scl <- scl %>%
   rename(sample = Name) %>%
   select(Plot_ID, sample, TSF, n_TSF)
 
-## Vertical stratification (ENL),  vegetation density (MeanFRAC) and canopy height
-ehb <- ehb %>%
-  rename(Plot_ID = plot.id, sample = scan.id) %>%
-  mutate(Plot_ID = if_else(Plot_ID == "PR28", "OG28", Plot_ID))
-
-ehb %>% # checking if 5 points per plot:
-  distinct(Plot_ID, sample) %>%
-  count(Plot_ID) # CA63, CA64, PA55, PA57 and PR23 have less than 5, but not apparent mistakes with the data
-
-enl <- ehb %>% select(Plot_ID, sample, enl) %>% mutate(enl = as.numeric(enl))
-mfc <- ehb %>% select(Plot_ID, sample, mean.frac) %>% mutate(mean.frac = as.numeric(mean.frac)) 
-cnh <- ehb %>% select(Plot_ID, sample, canopy.height)
-
-ssci <- ehb %>%
-  mutate(
-    enl       = as.numeric(enl),
-    mean.frac = as.numeric(mean.frac)
-  ) %>%
-  mutate(ssci = mean.frac ^ log(enl)) %>%
-  select(Plot_ID, sample, ssci) 
-
-### removing very large outlier and putting it as NA:
-mfc[mfc$sample == "Reassembly_Ecuador__Explo_2677", "mean.frac"] <- NA
-
 ## Above-ground biomass
 # NOTE: multi-stemmed individuals treated as separate individuals for AGB calculation
-agb <- agb %>% 
+agb <- agb_raw %>% 
   rename(Plot_ID = Plot) %>%
   mutate(Plot_ID = if_else(Plot_ID == "PR28", "OG28", Plot_ID)) %>%
   mutate(DBH = Circumference / pi)
@@ -198,6 +174,34 @@ agb$agb <- computeAGB(
 
 str(agb)
 agb <- agb %>% select(Plot_ID, agb)
+
+
+## Vertical stratification (ENL),  vegetation density (MeanFRAC) and canopy height
+ehb <- ehb %>%
+  rename(Plot_ID = plot.id, sample = scan.id) %>%
+  mutate(Plot_ID = if_else(Plot_ID == "PR28", "OG28", Plot_ID))
+
+length(unique(ehb$Plot_ID)) # 7 plots missing
+
+ehb %>% # checking if 5 points per plot:
+  distinct(Plot_ID, sample) %>%
+  count(Plot_ID) # CA63, CA64, PA55, PA57 and PR23 have less than 5, but not apparent mistakes with the data
+
+enl <- ehb %>% select(Plot_ID, sample, enl) %>% mutate(enl = as.numeric(enl))
+mfc <- ehb %>% select(Plot_ID, sample, mean.frac) %>% mutate(mean.frac = as.numeric(mean.frac)) 
+cnh <- ehb %>% select(Plot_ID, sample, canopy.height)
+
+ssci <- ehb %>%
+  mutate(
+    enl       = as.numeric(enl),
+    mean.frac = as.numeric(mean.frac)
+  ) %>%
+  mutate(ssci = mean.frac ^ log(enl)) %>%
+  select(Plot_ID, sample, ssci) 
+
+### removing very large outlier and putting it as NA:
+mfc[mfc$sample == "Reassembly_Ecuador__Explo_2677", "mean.frac"] <- NA
+
 
 # Estimating the mean and delta (Pellet and Valbuena 2025) from each variable per plot:
 
@@ -329,6 +333,12 @@ exp_data <- master %>% select(Plot_ID, Treatment2, RegTime) %>%
   left_join(agb_summary, by = "Plot_ID") %>%
   left_join(ssci_summary, by = "Plot_ID")
 str(exp_data)
+
+cor(exp_data$mean_enl, exp_data$mean_vvh, use = "complete.obs")
+ggplot(exp_data, aes(x = mean_vvh, y = mean_enl)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  theme_classic()
 
 plot_colors <- ifelse(startsWith(exp_data$Plot_ID, "C"), "orange",
                                    ifelse(startsWith(exp_data$Plot_ID, "P"), "green", "darkgreen"))

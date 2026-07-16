@@ -7,49 +7,61 @@
 exp_data <- read.csv(file = "Data/Processed/exp_data.csv")
 str(exp_data)
 
-# hist((exp_data$mean_vvh)^3)
+hist((exp_data$mean_vvh)^3)
 hist((exp_data$mean_scl)^3)
-# hist(exp_data$mean_enl)
+hist(exp_data$mean_enl)
 # hist(exp_data$mean_mfc)
 hist(exp_data$mean_cnh)
-hist((exp_data$mean_agb)^(1/3))
-hist((exp_data$mean_ssci))
+# hist((exp_data$mean_agb)^(1/3))
+# hist((exp_data$mean_ssci))
+ggpairs(data.frame(
+  t_mean_vvh = exp_data$mean_vvh^3,
+  t_mean_scl = exp_data$mean_scl^3,
+  mean_enl   = exp_data$mean_enl,
+  mean_cnh   = exp_data$mean_cnh
+))
 
-# hist((exp_data$delta_vvh)^(1/3))
+hist((exp_data$delta_vvh)^(1/3))
 hist((exp_data$delta_scl)^2)
-# hist(sqrt(exp_data$delta_enl))
+hist(sqrt(exp_data$delta_enl))
 # hist((exp_data$delta_mfc)^(1/3))
 hist(sqrt(exp_data$delta_cnh))
-hist((exp_data$delta_agb)^(1/3))
-hist(log(exp_data$delta_ssci))
+# hist((exp_data$delta_agb)^(1/3))
+# hist(log(exp_data$delta_ssci))
+ggpairs(data.frame(
+  t_delta_vvh = (exp_data$delta_vvh)^(1/3),
+  t_delta_scl = (exp_data$delta_scl)^2,
+  t_delta_enl   = sqrt(exp_data$delta_enl),
+  delta_cnh   = sqrt(exp_data$delta_cnh)
+))
 
 pca_data <- exp_data %>%
   mutate(
-    # t_mean_vvh = (mean_vvh)^3,
+    t_mean_vvh = (mean_vvh)^3,
     t_mean_scl = (mean_scl)^3,
-    t_mean_agb = (mean_agb)^(1/3),
-    # std_mean_vvh = scale(t_mean_vvh),
+    # t_mean_agb = (mean_agb)^(1/3),
+    std_mean_vvh = scale(t_mean_vvh),
     std_mean_scl = scale(t_mean_scl),
     # std_mean_enl = scale(mean_enl),
     # std_mean_mfc = scale(mean_mfc),
     std_mean_cnh = scale(mean_cnh),
-    std_mean_agb = scale(t_mean_agb),
-    std_mean_ssci = scale(mean_ssci),
+    # std_mean_agb = scale(t_mean_agb),
+    # std_mean_ssci = scale(mean_ssci),
     
-    # t_delta_vvh = (delta_vvh)^(1/3),
+    t_delta_vvh = (delta_vvh)^(1/3),
     t_delta_scl = (delta_scl)^2,
     # t_delta_enl = sqrt(delta_enl),
     # t_delta_mfc = (delta_mfc)^(1/3),
     t_delta_cnh = sqrt(delta_cnh),
-    t_delta_agb = (delta_agb)^(1/3),
-    t_delta_ssci = log(delta_ssci),
-    # std_delta_vvh = scale(t_delta_vvh),
+    # t_delta_agb = (delta_agb)^(1/3),
+    # t_delta_ssci = log(delta_ssci),
+    std_delta_vvh = scale(t_delta_vvh),
     std_delta_scl = scale(t_delta_scl),
     # std_delta_enl = scale(t_delta_enl),
     # std_delta_mfc = scale(t_delta_mfc),
     std_delta_cnh = scale(t_delta_cnh),
-    std_delta_agb = scale(t_delta_agb),
-    std_delta_ssci = scale(t_delta_ssci)
+    # std_delta_agb = scale(t_delta_agb),
+    # std_delta_ssci = scale(t_delta_ssci)
   )# %>%
   # removing outliers from delta_mfc
   # mutate(t2_delta_mfc = Winsorize(delta_mfc^(1/3), val = quantile(delta_mfc^(1/3), probs = c(0, 0.95), na.rm = TRUE))) %>%
@@ -59,18 +71,18 @@ pca_data <- exp_data %>%
 # hist(pca_data$t2_delta_mfc)
 
 # # Number of components to be used for the means' PCA:
-# cor <- cor.smooth(pca_data[, c("t_mean_scl", "mean_cnh", "t_mean_agb", "mean_ssci")])
+# cor <- cor.smooth(pca_data[, c("t_mean_vvh", "t_mean_scl", "mean_cnh")])
 # eigen <- eigen(cor)
-# permuted <- matrix(nrow=1000, ncol=4)
+# permuted <- matrix(nrow=1000, ncol=3)
 # for(i in 1:1000){
-#   permuted_data <- apply(pca_data[, c("t_mean_scl", "mean_cnh", "t_mean_agb", "mean_ssci")],2,sample)
+#   permuted_data <- apply(pca_data[, c("t_mean_vvh", "t_mean_scl", "mean_cnh")],2,sample)
 #   permuted[i,] <- eigen(cor.smooth(permuted_data))$values
 # }
 # thresholds <- apply(permuted, 2, function(x) quantile(x, 0.95))
 # print(eigen$values)
 # print(thresholds)
 
-pca_mean <- principal(pca_data[, c("std_mean_scl", "std_mean_cnh", "std_mean_agb", "std_mean_ssci")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
+pca_mean <- principal(pca_data[, c("std_mean_vvh", "std_mean_scl", "std_mean_cnh")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
 
 mean_index <- as.data.frame(pca_mean$scores) 
 mean_index$Plot_ID <- exp_data$Plot_ID
@@ -81,26 +93,29 @@ mean_loadings <- as.data.frame(pca_mean$loadings[,1]) %>%
 colnames(mean_loadings)[1] <- c("MeanIndex1")
 
 # # Number of components to be used for the deltas' PCA:
-# cor <- cor.smooth(pca_data[, c("t_delta_scl", "t_delta_cnh", "t_delta_agb", "t_delta_ssci")])
+# cor <- cor.smooth(pca_data[, c("t_delta_vvh", "t_delta_scl", "t_delta_cnh")])
 # eigen <- eigen(cor)
-# permuted <- matrix(nrow=1000, ncol=4)
+# permuted <- matrix(nrow=1000, ncol=3)
 # for(i in 1:1000){
-#   permuted_data <- apply(pca_data[, c("t_delta_scl", "t_delta_cnh", "t_delta_agb", "t_delta_ssci")],2,sample)
+#   permuted_data <- apply(pca_data[, c("t_delta_vvh", "t_delta_scl", "t_delta_cnh")],2,sample)
 #   permuted[i,] <- eigen(cor.smooth(permuted_data))$values
 # }
 # thresholds <- apply(permuted, 2, function(x) quantile(x, 0.95))
 # print(eigen$values)
 # print(thresholds)
 
-pca_delta <- principal(pca_data[, c("std_delta_scl", "std_delta_cnh", "std_delta_agb", "std_delta_ssci")], nfactor = 2, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
+## Should be 2 factors, but then scl is absent from pc1 and goes in different direction. 
+## I therefore opted for maintaining only 1 factor, and scl contribution is lower, but present
+
+pca_delta <- principal(pca_data[, c("std_delta_vvh", "std_delta_scl", "std_delta_cnh")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
 
 delta_index <- as.data.frame(pca_delta$scores) 
 delta_index$Plot_ID <- exp_data$Plot_ID
-colnames(delta_index)[1:2] <- c("DeltaIndex1", "DeltaIndex2")
+colnames(delta_index)[1] <- c("DeltaIndex1")
 
-delta_loadings <- as.data.frame(pca_delta$loadings[,1:2]) %>%
+delta_loadings <- as.data.frame(pca_delta$loadings[,1]) %>%
   mutate(variable = rownames(.))
-colnames(delta_loadings)[1:2] <- c("DeltaIndex1", "DeltaIndex2")
+colnames(delta_loadings)[1] <- c("DeltaIndex1")
 
 # Plotting
 
@@ -129,24 +144,35 @@ plot_pca_mean
 
 plot_pca_delta <- ggplot() +
   # points
-  geom_point(data = delta_index, aes(x = DeltaIndex1, y = DeltaIndex2), size = 2, alpha = 0.6) +
+  geom_point(data = delta_index, aes(x = DeltaIndex1, y = 0
+                                       # DeltaIndex2
+                                     ), size = 2, alpha = 0.6) +
   # labels
-  geom_text(data = delta_index, aes(x = DeltaIndex1, y = DeltaIndex2, label = Plot_ID),
+  geom_text(data = delta_index, aes(x = DeltaIndex1, y = 0
+                                      # DeltaIndex2
+                                    , label = Plot_ID),
             size = 2.5, vjust = -0.5) +
   # arrows
   geom_segment(data = delta_loadings,
-               aes(x = 0, y = 0, xend = DeltaIndex1 * 3, yend = DeltaIndex2 * 3),
+               aes(x = 0,  xend = DeltaIndex1 * 3
+                   , y = seq(-0.1, 0.1, length.out = nrow(delta_loadings))
+                   # y = 0, , yend = DeltaIndex2 * 3
+                   ),
                arrow = arrow(length = unit(0.2, "cm")), color = "blue") +
   # arrow labels
   geom_text(data = delta_loadings,
-            aes(x = DeltaIndex1 * 3 * 1.15, y = DeltaIndex2 * 3 * 1.15,
+            aes(x = DeltaIndex1 * 3 * 1.15, 
+                y = seq(-0.1, 0.1, length.out = nrow(delta_loadings)),
+                # y = DeltaIndex2 * 3 * 1.15,
                 label = variable),
             color = "blue", size = 3) +
   geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.4) +
   geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.4) +
   labs(title = "PCA - Deltas",
        x = paste0("PC1 (", round(pca_delta$Vaccounted[2,1]*100, 1), "% variance)"),
-       y = paste0("PC2 (", round(pca_delta$Vaccounted[2,2]*100, 1), "% variance)")) +
+       y = ""
+       # y = paste0("PC2 (", round(pca_delta$Vaccounted[2,2]*100, 1), "% variance)")
+       ) +
   theme_classic()
 plot_pca_delta
 
@@ -161,16 +187,7 @@ plot(MeanIndex1 ~ RegTime, data = pca_ind)
 plot(DeltaIndex1 ~ RegTime, data = pca_ind)
 plot(DeltaIndex1 ~ MeanIndex1, data = pca_ind)
 
-cor(pca_ind$MeanIndex1, pca_ind$DeltaIndex2)
-
-res_mean <- lm(DeltaIndex1 ~ RegTime, data = pca_ind)
-res_mean <- res_mean$residuals
-
-res_delta <- lm(MeanIndex1 ~ RegTime, data = pca_ind)
-res_delta <- res_delta$residuals
-
-cor(res_mean, res_delta)
-## So correlation problem is solved if I include regeneration time in the model
+cor(pca_ind$MeanIndex1, pca_ind$DeltaIndex1)
 
 # Preparing the data for the PCAs with pasture only:
 
@@ -573,48 +590,72 @@ data_og <- exp_data %>% filter(Treatment2 == "old-growth forest")
 
 # PCA REC
 
-hist((data_rec$mean_scl))
+hist(exp(data_rec$mean_vvh))
+hist((data_rec$mean_scl)^3)
+hist(data_rec$mean_enl)
 hist(data_rec$mean_cnh)
-hist(log1p(data_rec$mean_agb))
-hist((data_rec$mean_ssci))
+# hist(log1p(data_rec$mean_agb))
+# hist((data_rec$mean_ssci))
+ggpairs(data.frame(
+  t_mean_vvh = exp(data_rec$mean_vvh),
+  t_mean_scl = (data_rec$mean_scl)^3,
+  mean_enl   = data_rec$mean_enl,
+  mean_cnh   = data_rec$mean_cnh
+))
 
-hist((data_rec$delta_scl))
+hist((data_rec$delta_vvh)^(1/3))
+hist(exp(data_rec$delta_scl))
+hist(sqrt(data_rec$delta_enl))
 hist(sqrt(data_rec$delta_cnh))
-hist(sqrt(data_rec$delta_agb))
-hist(sqrt(data_rec$delta_ssci))
+# hist(sqrt(data_rec$delta_agb))
+# hist(sqrt(data_rec$delta_ssci))
+ggpairs(data.frame(
+  t_delta_vvh = (data_rec$delta_vvh)^(1/3),
+  t_delta_scl = exp(data_rec$delta_scl),
+  t_delta_enl   = sqrt(data_rec$delta_enl),
+  t_delta_cnh   = sqrt(data_rec$delta_cnh)
+))
 
 pca_data_rec <- data_rec %>%
   mutate(
-    t_mean_agb = log1p(mean_agb),
-    std_mean_scl = scale(mean_scl),
+    t_mean_vvh = exp(data_rec$mean_vvh),
+    t_mean_scl = (data_rec$mean_scl)^3,
+    # t_mean_agb = log1p(mean_agb),
+    std_mean_vvh = scale(t_mean_vvh),
+    std_mean_scl = scale(t_mean_scl),
+    # std_mean_enl = scale(mean_enl),
     std_mean_cnh = scale(mean_cnh),
-    std_mean_agb = scale(t_mean_agb),
-    std_mean_ssci = scale(mean_ssci),
+    # std_mean_agb = scale(t_mean_agb),
+    # std_mean_ssci = scale(mean_ssci),
     
+    t_delta_vvh = (data_rec$delta_vvh)^(1/3),
+    t_delta_scl = exp(data_rec$delta_scl),
     t_delta_cnh = sqrt(delta_cnh),
-    t_delta_agb = sqrt(delta_agb),
-    t_delta_ssci = sqrt(delta_ssci),
-    std_delta_scl = scale(delta_scl),
-    std_delta_cnh = scale(t_delta_cnh),
-    std_delta_agb = scale(t_delta_agb),
-    std_delta_ssci = scale(t_delta_ssci)
+    # t_delta_agb = sqrt(delta_agb),
+    # t_delta_ssci = sqrt(delta_ssci),
+    std_delta_vvh = scale(t_delta_vvh),
+    std_delta_scl = scale(t_delta_scl),
+    # std_delta_enl = scale(delta_enl),
+    std_delta_cnh = scale(t_delta_cnh)
+    # std_delta_agb = scale(t_delta_agb),
+    # std_delta_ssci = scale(t_delta_ssci)
   )
 
 
 
 # # Number of components to be used for the means' PCA:
-# cor <- cor.smooth(pca_data_rec[, c("mean_scl", "mean_cnh", "t_mean_agb", "mean_ssci")])
+# cor <- cor.smooth(pca_data_rec[, c("t_mean_vvh", "t_mean_scl", "mean_cnh")])
 # eigen <- eigen(cor)
-# permuted <- matrix(nrow=1000, ncol=4)
+# permuted <- matrix(nrow=1000, ncol=3)
 # for(i in 1:1000){
-#   permuted_data <- apply(pca_data_rec[, c("mean_scl", "mean_cnh", "t_mean_agb", "mean_ssci")],2,sample)
+#   permuted_data <- apply(pca_data_rec[, c("t_mean_vvh", "t_mean_scl", "mean_cnh")],2,sample)
 #   permuted[i,] <- eigen(cor.smooth(permuted_data))$values
 # }
 # thresholds <- apply(permuted, 2, function(x) quantile(x, 0.95))
 # print(eigen$values)
 # print(thresholds)
 
-pca_mean_rec <- principal(pca_data_rec[, c("std_mean_scl", "std_mean_cnh", "std_mean_agb", "std_mean_ssci")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
+pca_mean_rec <- principal(pca_data_rec[, c("std_mean_vvh", "std_mean_scl", "std_mean_cnh")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
 
 mean_index_rec <- as.data.frame(pca_mean_rec$scores) 
 mean_index_rec$Plot_ID <- data_rec$Plot_ID
@@ -624,28 +665,27 @@ mean_loadings_rec <- as.data.frame(pca_mean_rec$loadings[,1]) %>%
   mutate(variable = rownames(.))
 colnames(mean_loadings_rec)[1] <- c("Rec_MeanIndex1")
 
-# # Number of components to be used for the deltas' PCA:
-# cor <- cor.smooth(pca_data_rec[, c("delta_scl", "t_delta_cnh", "t_delta_agb", "t_delta_ssci")])
+# Number of components to be used for the deltas' PCA:
+# cor <- cor.smooth(pca_data_rec[, c("t_delta_vvh", "t_delta_scl", "t_delta_cnh")])
 # eigen <- eigen(cor)
-# permuted <- matrix(nrow=1000, ncol=4)
+# permuted <- matrix(nrow=1000, ncol=3)
 # for(i in 1:1000){
-#   permuted_data <- apply(pca_data_rec[, c("delta_scl", "t_delta_cnh", "t_delta_agb", "t_delta_ssci")],2,sample)
+#   permuted_data <- apply(pca_data_rec[, c("t_delta_vvh", "t_delta_scl", "t_delta_cnh")],2,sample)
 #   permuted[i,] <- eigen(cor.smooth(permuted_data))$values
 # }
 # thresholds <- apply(permuted, 2, function(x) quantile(x, 0.95))
 # print(eigen$values)
 # print(thresholds)
-# No eigenvalue > threshold, so applying Kaiser criteria here and including all eigenvalues above 1.
 
-pca_delta_rec <- principal(pca_data_rec[, c("std_delta_scl", "std_delta_cnh", "std_delta_agb", "std_delta_ssci")], nfactor = 2, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
+pca_delta_rec <- principal(pca_data_rec[, c("std_delta_vvh", "std_delta_scl", "std_delta_cnh")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
 
 delta_index_rec <- as.data.frame(pca_delta_rec$scores) 
 delta_index_rec$Plot_ID <- data_rec$Plot_ID
-colnames(delta_index_rec)[1:2] <- c("Rec_DeltaIndex1", "Rec_DeltaIndex2")
+colnames(delta_index_rec)[1] <- c("Rec_DeltaIndex1")
 
-delta_loadings_rec <- as.data.frame(pca_delta_rec$loadings[,1:2]) %>%
+delta_loadings_rec <- as.data.frame(pca_delta_rec$loadings[,1]) %>%
   mutate(variable = rownames(.))
-colnames(delta_loadings_rec)[1:2] <- c("Rec_DeltaIndex1", "Rec_DeltaIndex2")
+colnames(delta_loadings_rec)[1] <- c("Rec_DeltaIndex1")
 
 # Plotting
 
@@ -674,26 +714,39 @@ plot_pca_mean_rec
 
 plot_pca_delta_rec <- ggplot() +
   # points
-  geom_point(data = delta_index_rec, aes(x = Rec_DeltaIndex1, y = Rec_DeltaIndex2), size = 2, alpha = 0.6) +
+  geom_point(data = delta_index_rec, aes(x = Rec_DeltaIndex1, y = 0
+                                     # DeltaIndex2
+  ), size = 2, alpha = 0.6) +
   # labels
-  geom_text(data = delta_index_rec, aes(x = Rec_DeltaIndex1, y = Rec_DeltaIndex2, label = Plot_ID),
+  geom_text(data = delta_index_rec, aes(x = Rec_DeltaIndex1, y = 0
+                                    # DeltaIndex2
+                                    , label = Plot_ID),
             size = 2.5, vjust = -0.5) +
   # arrows
   geom_segment(data = delta_loadings_rec,
-               aes(x = 0, y = 0, xend = Rec_DeltaIndex1 * 3, yend = Rec_DeltaIndex2 * 3),
+               aes(x = 0,  xend = Rec_DeltaIndex1 * 3
+                   , y = seq(-0.1, 0.1, length.out = nrow(delta_loadings_rec))
+                   # y = 0, , yend = DeltaIndex2 * 3
+               ),
                arrow = arrow(length = unit(0.2, "cm")), color = "blue") +
   # arrow labels
   geom_text(data = delta_loadings_rec,
-            aes(x = Rec_DeltaIndex1 * 3 * 1.15, y = Rec_DeltaIndex2 * 3 * 1.15,
+            aes(x = Rec_DeltaIndex1 * 3 * 1.15, 
+                y = seq(-0.1, 0.1, length.out = nrow(delta_loadings_rec)),
+                # y = DeltaIndex2 * 3 * 1.15,
                 label = variable),
             color = "blue", size = 3) +
   geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.4) +
   geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.4) +
   labs(title = "PCA - Deltas",
        x = paste0("PC1 (", round(pca_delta_rec$Vaccounted[2,1]*100, 1), "% variance)"),
-       y = paste0("PC2 (", round(pca_delta_rec$Vaccounted[2,2]*100, 1), "% variance)")) +
+       y = ""
+       # y = paste0("PC2 (", round(pca_delta$Vaccounted[2,2]*100, 1), "% variance)")
+  ) +
   theme_classic()
 plot_pca_delta_rec
+
+# enl does not work here
 
 # Checking for correlation among indices:
 
@@ -988,37 +1041,46 @@ cor(pca_ind_rec_c$Rec_CMeanIndex1, pca_ind_rec_c$Rec_CDeltaIndex1)
 
 # PCA OG
 
+hist((data_og$mean_vvh))
 hist((data_og$mean_scl))
+# hist((data_og$mean_enl))
 hist(data_og$mean_cnh)
-hist((data_og$mean_agb))
-hist((data_og$mean_ssci))
+# hist((data_og$mean_agb))
+# hist((data_og$mean_ssci))
 
+hist(sqrt(data_og$delta_vvh))
 hist((data_og$delta_scl))
+# hist((data_og$delta_enl))
 hist(sqrt(data_og$delta_cnh))
-hist((data_og$delta_agb))
-hist((data_og$delta_ssci)^(1/3))
+# hist((data_og$delta_agb))
+# hist((data_og$delta_ssci)^(1/3))
 
 pca_data_og <- data_og %>%
   mutate(
+    std_mean_vvh = scale(mean_vvh),
     std_mean_scl = scale(mean_scl),
     std_mean_cnh = scale(mean_cnh),
-    std_mean_agb = scale(mean_agb),
-    std_mean_ssci = scale(mean_ssci),
+    # std_mean_agb = scale(mean_agb),
+    # std_mean_ssci = scale(mean_ssci),
     
-    t_delta_agb = sqrt(delta_agb),
-    t_delta_ssci = (delta_ssci)^(1/3),
+    t_delta_vvh = sqrt(data_og$delta_vvh),
+    t_delta_cnh = sqrt(data_og$delta_cnh),
+    # t_delta_agb = sqrt(delta_agb),
+    # t_delta_ssci = (delta_ssci)^(1/3),
+    std_delta_vvh = scale(t_delta_vvh),
     std_delta_scl = scale(delta_scl),
+    # std_delta_enl = scale(delta_enl),
     std_delta_cnh = scale(delta_cnh),
-    std_delta_agb = scale(t_delta_agb),
-    std_delta_ssci = scale(t_delta_ssci)
+    # std_delta_agb = scale(t_delta_agb),
+    # std_delta_ssci = scale(t_delta_ssci)
   )
 
 # # Number of components to be used for the means' PCA:
-# cor <- cor.smooth(pca_data_og[, c("mean_scl", "mean_cnh", "mean_agb", "mean_ssci")])
+# cor <- cor.smooth(pca_data_og[, c("mean_vvh", "mean_scl", "mean_cnh")])
 # eigen <- eigen(cor)
-# permuted <- matrix(nrow=1000, ncol=4)
+# permuted <- matrix(nrow=1000, ncol=3)
 # for(i in 1:1000){
-#   permuted_data <- apply(pca_data_og[, c("mean_scl", "mean_cnh", "mean_agb", "mean_ssci")],2,sample)
+#   permuted_data <- apply(pca_data_og[, c("mean_vvh", "mean_scl", "mean_cnh")],2,sample)
 #   permuted[i,] <- eigen(cor.smooth(permuted_data))$values
 # }
 # thresholds <- apply(permuted, 2, function(x) quantile(x, 0.95))
@@ -1026,7 +1088,7 @@ pca_data_og <- data_og %>%
 # print(thresholds)
 # No eigenvalue > threshold, so applying Kaiser criteria here and including all eigenvalues above 1.
 
-pca_mean_og <- principal(pca_data_og[, c("std_mean_scl", "std_mean_cnh", "std_mean_agb", "std_mean_ssci")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
+pca_mean_og <- principal(pca_data_og[, c("std_mean_vvh", "std_mean_scl", "std_mean_cnh")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
 
 mean_index_og <- as.data.frame(pca_mean_og$scores) 
 mean_index_og$Plot_ID <- data_og$Plot_ID
@@ -1037,11 +1099,11 @@ mean_loadings_og <- as.data.frame(pca_mean_og$loadings[,1]) %>%
 colnames(mean_loadings_og)[1] <- c("OG_MeanIndex1")
 
 # # Number of components to be used for the deltas' PCA:
-# cor <- cor.smooth(pca_data_og[, c("delta_scl", "delta_cnh", "t_delta_agb", "t_delta_ssci")])
+# cor <- cor.smooth(pca_data_og[, c("t_delta_vvh", "delta_scl", "t_delta_cnh")])
 # eigen <- eigen(cor)
-# permuted <- matrix(nrow=1000, ncol=4)
+# permuted <- matrix(nrow=1000, ncol=3)
 # for(i in 1:1000){
-#   permuted_data <- apply(pca_data_og[, c("delta_scl", "delta_cnh", "t_delta_agb", "t_delta_ssci")],2,sample)
+#   permuted_data <- apply(pca_data_og[, c("t_delta_vvh", "delta_scl", "t_delta_cnh")],2,sample)
 #   permuted[i,] <- eigen(cor.smooth(permuted_data))$values
 # }
 # thresholds <- apply(permuted, 2, function(x) quantile(x, 0.95))
@@ -1049,15 +1111,15 @@ colnames(mean_loadings_og)[1] <- c("OG_MeanIndex1")
 # print(thresholds)
 # No eigenvalue > threshold, so applying Kaiser criteria here and including all eigenvalues above 1.
 
-pca_delta_og <- principal(pca_data_og[, c("std_delta_scl", "std_delta_cnh", "std_delta_agb", "std_delta_ssci")], nfactor = 2, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
+pca_delta_og <- principal(pca_data_og[, c("std_delta_vvh", "std_delta_scl", "std_delta_cnh")], nfactor = 1, scores = TRUE, rotate = "varimax", covar = FALSE, missing = TRUE, use = "pairwise")
 
 delta_index_og <- as.data.frame(pca_delta_og$scores) 
 delta_index_og$Plot_ID <- data_og$Plot_ID
-colnames(delta_index_og)[1:2] <- c("OG_DeltaIndex1", "OG_DeltaIndex2")
+colnames(delta_index_og)[1] <- c("OG_DeltaIndex1")
 
-delta_loadings_og <- as.data.frame(pca_delta_og$loadings[,1:2]) %>%
+delta_loadings_og <- as.data.frame(pca_delta_og$loadings[,1]) %>%
   mutate(variable = rownames(.))
-colnames(delta_loadings_og)[1:2] <- c("OG_DeltaIndex1", "OG_DeltaIndex2")
+colnames(delta_loadings_og)[1] <- c("OG_DeltaIndex1")
 
 # Plotting
 
@@ -1085,26 +1147,26 @@ plot_pca_mean_og <- ggplot() +
 plot_pca_mean_og
 
 plot_pca_delta_og <- ggplot() +
-  # points
-  geom_point(data = delta_index_og, aes(x = OG_DeltaIndex1, y = OG_DeltaIndex2), size = 2, alpha = 0.6) +
-  # labels
-  geom_text(data = delta_index_og, aes(x = OG_DeltaIndex1, y = OG_DeltaIndex2, label = Plot_ID),
-            size = 2.5, vjust = -0.5) +
-  # arrows
+  geom_point(data = delta_index_og, aes(x = OG_DeltaIndex1, y = 0), size = 2, alpha = 0.6) +
+  geom_text(data = delta_index_og, aes(x = OG_DeltaIndex1, y = 0, label = Plot_ID),
+            size = 2.5, vjust = -0.8) +
   geom_segment(data = delta_loadings_og,
-               aes(x = 0, y = 0, xend = OG_DeltaIndex1 * 3, yend = OG_DeltaIndex2 * 3),
+               aes(x = 0, xend = OG_DeltaIndex1 * 2,
+                   y = seq(-0.1, 0.1, length.out = nrow(delta_loadings_og))),
                arrow = arrow(length = unit(0.2, "cm")), color = "blue") +
-  # arrow labels
   geom_text(data = delta_loadings_og,
-            aes(x = OG_DeltaIndex1 * 3 * 1.15, y = OG_DeltaIndex2 * 3 * 1.15,
+            aes(x = OG_DeltaIndex1 * 2.5,
+                y = seq(-0.1, 0.1, length.out = nrow(delta_loadings_og)),
                 label = variable),
             color = "blue", size = 3) +
   geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.4) +
   geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.4) +
-  labs(title = "PCA - Deltas",
+  labs(title = "PCA - Means",
        x = paste0("PC1 (", round(pca_delta_og$Vaccounted[2,1]*100, 1), "% variance)"),
-       y = paste0("PC2 (", round(pca_delta_og$Vaccounted[2,2]*100, 1), "% variance)")) +
-  theme_classic()
+       y = "") +
+  theme_classic() +
+  theme(axis.text.y = element_blank(),
+        axis.ticks.y = element_blank())
 plot_pca_delta_og
 
 # Checking for correlation among indices:

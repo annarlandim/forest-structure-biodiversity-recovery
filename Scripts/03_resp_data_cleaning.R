@@ -18,19 +18,6 @@ str(bats) # community matrix
 nrow(bats) # 62 - real nplot
 bats[bats$Plot == c("OG28"), "Plot"]
 
-bact_10 <- read.csv(file = "Data/Raw/Response/Bacteria_10_cm_depth.csv")
-str(bact_10) # community matrix
-
-bact_50 <- read.csv(file = "Data/Raw/Response/Bacteria_50_cm_depth.csv")
-str(bact_50) # community matrix
-
-bact <- bind_rows(bact_10, bact_50) %>%
-  group_by(Plot) %>%
-  summarise(across(everything(), ~ sum(.x, na.rm = TRUE)))
-str(bact)
-nrow(bact) # 32 - real nplot
-bact[bact$Plot == c("PR28"), "Plot"]
-
 bees <- read.csv2(file = "Data/Raw/Response/Bees.csv")
 str(bees) # data frame wide
 bees_df <- bees
@@ -182,7 +169,6 @@ sdlngs[sdlngs$Plot == c("PR28"), "Plot"]
 comm_list <- list(
   ants     = ants,
   bats     = bats,
-  bact     = as.data.frame(bact),
   bees     = as.data.frame(bees),
   dbtl     = dbtl,
   sbtl     = sbtl,
