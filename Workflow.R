@@ -27,7 +27,11 @@ pkgs <- c(
   "car", # vif to check correlation
   "GGally",
   "purrr",
-  "loo"
+  "loo",
+  "posterior",
+  "tidybayes",
+  "patchwork",
+  "svglite"
   )
 
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]

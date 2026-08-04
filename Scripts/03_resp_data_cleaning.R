@@ -7,19 +7,38 @@
 
 # Raw data:
 
-ants <- read.csv(file = "Data/Raw/Response/Ants.csv")
-str(ants) # community matrix
-nrow(ants) # 64 - real nplot
-ants[ants$Plot == c("OG28", "PR28"), "Plot"]
-ants[ants$Plot == c("OG28", "PR28"), "Plot"] <- "OG28"
-
 bats <- read.csv(file = "Data/Raw/Response/Bats.csv")
 str(bats) # community matrix
 nrow(bats) # 62 - real nplot
 bats[bats$Plot == c("OG28"), "Plot"]
 
+ants <- read.csv2(file = "Data/Raw/Response/raw_ants_termites.csv") %>% filter(Taxon == "Ant")
+str(ants) # data frame wide
+ants_df <- ants
+
+ants <- ants_df %>%
+  mutate(Species = gsub(" ", "_", Species)) %>%
+  group_by(Plot, Species) %>%
+  summarise(abundance = sum(Individuals), .groups = "drop") %>%
+  pivot_wider(names_from = Species, values_from = abundance, values_fill = 0)
+str(ants)
+nrow(ants) # 56
+
+ants[ants$Plot == c("OG28", "PR28"), "Plot"]
+ants[ants$Plot == c("OG28", "PR28"), "Plot"] <- "OG28"
+
+zeros_ants <- data.frame(
+  Plot = setdiff(bats$Plot, ants$Plot),
+  matrix(0,
+         nrow  = length(setdiff(bats$Plot, ants$Plot)),
+         ncol  = ncol(ants) - 1,        
+         dimnames = list(NULL, names(ants)[-1])),
+  check.names = FALSE
+)
+ants <- bind_rows(ants, zeros_ants)
+
 bees <- read.csv2(file = "Data/Raw/Response/Bees.csv")
-str(bees) # data frame wide
+str(bees) # data frame long
 bees_df <- bees
 
 bees <- bees_df %>%
@@ -47,16 +66,28 @@ zeros_dbtl <- data.frame(
 )
 dbtl <- bind_rows(dbtl, zeros_dbtl)
 
-sbtl <- read.csv(file = "Data/Raw/Response/Saproxylic_beetles.csv")
+sbtl <- read.csv2(file = "Data/Raw/Response/raw_ants_termites.csv") %>% filter(Taxon == "Beetle")
+str(sbtl) # data frame wide
+sbtl_df <- sbtl
+
+sbtl <- sbtl_df %>%
+  mutate(Species = gsub(" ", "_", Species)) %>%
+  group_by(Plot, Species) %>%
+  summarise(abundance = sum(Individuals), .groups = "drop") %>%
+  pivot_wider(names_from = Species, values_from = abundance, values_fill = 0)
 str(sbtl)
 nrow(sbtl) # 61
-sbtl[sbtl$Plot == c("PR28"), "Plot"] <- "OG28"
+
+sbtl[sbtl$Plot == c("OG28", "PR28"), "Plot"]
+sbtl[sbtl$Plot == c("OG28", "PR28"), "Plot"] <- "OG28"
+
 zeros_sbtl <- data.frame(
   Plot = setdiff(bats$Plot, sbtl$Plot),
   matrix(0,
          nrow  = length(setdiff(bats$Plot, sbtl$Plot)),
          ncol  = ncol(sbtl) - 1,        
-         dimnames = list(NULL, names(sbtl)[-1]))
+         dimnames = list(NULL, names(sbtl)[-1])),
+  check.names = FALSE
 )
 sbtl <- bind_rows(sbtl, zeros_sbtl)
 
@@ -162,16 +193,37 @@ str(sdlngs)
 nrow(sdlngs) # 32 - true nplot
 sdlngs[sdlngs$Plot == c("PR28"), "Plot"]
 
+trmt <- read.csv2(file = "Data/Raw/Response/raw_ants_termites.csv") %>% filter(Taxon == "Termite")
+str(trmt) # data frame wide
+trmt_df <- trmt
+
+trmt <- trmt_df %>%
+  mutate(Species = gsub(" ", "_", Species)) %>%
+  group_by(Plot, Species) %>%
+  summarise(abundance = sum(Individuals), .groups = "drop") %>%
+  pivot_wider(names_from = Species, values_from = abundance, values_fill = 0)
+str(trmt)
+nrow(trmt) # 29 
+
+zeros_trmt <- data.frame(
+  Plot = setdiff(bats$Plot, trmt$Plot),
+  matrix(0,
+         nrow  = length(setdiff(bats$Plot, trmt$Plot)),
+         ncol  = ncol(trmt) - 1,        
+         dimnames = list(NULL, names(trmt)[-1]))
+)
+trmt <- bind_rows(trmt, zeros_trmt)
+
 # Estimating abundance and diversity
 
 # Richness will be estimated both raw and standardizing with minimum sample size = 5
 
 comm_list <- list(
-  ants     = ants,
+  ants     = as.data.frame(ants),
   bats     = bats,
   bees     = as.data.frame(bees),
   dbtl     = dbtl,
-  sbtl     = sbtl,
+  sbtl     = as.data.frame(sbtl),
   frogs    = frogs,
   f_birds  = frug_birds,
   g_birds  = grnd_birds,
@@ -179,7 +231,8 @@ comm_list <- list(
   ll_art   = ll_art,
   moths    = as.data.frame(moths),
   noc_insc = noc_insc,
-  sdlngs   = as.data.frame(sdlngs)
+  sdlngs   = as.data.frame(sdlngs),
+  trmt     = as.data.frame(trmt)
 )
 
 lapply(comm_list, function(cm) {

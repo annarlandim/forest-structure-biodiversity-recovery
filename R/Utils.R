@@ -56,9 +56,15 @@ boot_rarefy <- function(cm, nboot = 999) {
   )
   
   if (any(eligible)) {
-    cm_sub     <- cm[eligible, , drop = FALSE]
-    boot_array <- replicate(nboot, vegan::rrarefy(cm_sub, sample = n))
-    rich_boot  <- apply(boot_array, c(1, 3), function(x) sum(x > 0))
+    cm_sub <- cm[eligible, , drop = FALSE]
+    
+    # Compute richness inside the replicate loop -- never materialize
+    # the full rarefied community matrix for all nboot replicates at once.
+    rich_boot <- replicate(nboot, {
+      rare_mat <- vegan::rrarefy(cm_sub, sample = n)
+      rowSums(rare_mat > 0)
+    })
+    
     result$rr_rich_mn[eligible] <- rowMeans(rich_boot)
     result$rr_rich_sd[eligible] <- apply(rich_boot, 1, sd)
   }

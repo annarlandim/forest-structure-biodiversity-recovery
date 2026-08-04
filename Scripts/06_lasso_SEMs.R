@@ -82,12 +82,12 @@ fit_hs_bats <- brm(
 max(rhat(fit_hs_bats), na.rm = TRUE)
 sum(nuts_params(fit_hs_bats)$Value[nuts_params(fit_hs_bats)$Parameter == "divergent__"])
 
-# ---- bees (NB/Poisson, raw abundance in richness eq) -----------------------
+# ---- bees (NB/NB, raw abundance in richness eq) -----------------------
 bf_abund_bees <- bf(abundance ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1),
                     family = negbinomial())
 bf_rich_bees  <- bf(raw_rich ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1) +
                       scale(abundance),
-                    family = poisson())
+                    family = negbinomial())
 
 hs_prior_bees <- c(
   prior(horseshoe(df = 3), class = "b", resp = "abundance"),
@@ -693,25 +693,134 @@ summary(fit_pooled_hs_final)
 # pooled model): same question as the per-taxon comparisons -- did any
 # population-level coefficient's CI change which side of zero it's on
 # under horseshoe shrinkage?
+
 # =============================================================
-# ALTERNATIVE — fixed tight skeptical prior (previously recommended)
-# Uncomment and use this instead if the lasso pilots above misbehave.
+# Posterior predictive checks
 # =============================================================
 
-# skeptical_prior_ants <- c(
-#   prior(normal(0, 0.5), class = "b", resp = "abundance"),
-#   prior(normal(0, 0.5), class = "b", resp = "rawrich")
-# )
-#
-# fit_skeptical_ants <- brm(
-#   bf_abund_ants + bf_rich_ants + set_rescor(FALSE),
-#   data = data_all$ants,
-#   prior = skeptical_prior_ants,
-#   cores = 4, chains = 4
-# )
-#
-# summary(fit_skeptical_ants)
-# Compare CIs to the default-prior fit: does the estimate still clear zero
-# under a prior that actively pulls it toward zero? If yes, that's a much
-# more direct and stable version of the same "does this survive skepticism"
-# question, without lasso's shared-scale hyperparameter.
+taxa_names <- c("ants", "bats", "bees", "dbtl", "sbtl", "frogs", "llart",
+                "moths", "fbirds", "gbirds", "gmmls", "sdlngs", "nocinsc")
+
+hs_fits <- map(taxa_names, ~ readRDS(
+  here("Output", "Models", "Full models raw rich", paste0("fit_sem_hs_", .x, ".rds"))
+)) %>% set_names(taxa_names)
+names(hs_fits)
+
+pp_check_results <- list()
+
+for (taxon in names(hs_fits)) {
+  fit <- hs_fits[[taxon]]
+  
+  p_abund_dens <- pp_check(fit, resp = "abundance", ndraws = 100) +
+    ggtitle(paste(taxon, "- abundance - dens_overlay"))
+  p_abund_sd   <- pp_check(fit, resp = "abundance", type = "stat", stat = "sd") +
+    ggtitle(paste(taxon, "- abundance - SD"))
+  
+  p_rich_dens <- pp_check(fit, resp = "rawrich", ndraws = 100) +
+    ggtitle(paste(taxon, "- richness - dens_overlay"))
+  p_rich_sd   <- pp_check(fit, resp = "rawrich", type = "stat", stat = "sd") +
+    ggtitle(paste(taxon, "- richness - SD"))
+  
+  pp_check_results[[taxon]] <- list(
+    abund_dens = p_abund_dens, abund_sd = p_abund_sd,
+    rich_dens  = p_rich_dens,  rich_sd  = p_rich_sd
+  )
+}
+pp_check_results$ants
+pp_check_results$bats
+pp_check_results$bees
+pp_check_results$dbtl
+pp_check_results$sbtl
+pp_check_results$frogs
+pp_check_results$llart
+pp_check_results$moths
+pp_check_results$fbirds
+pp_check_results$gbirds
+pp_check_results$gmmls
+pp_check_results$sdlngs
+pp_check_results$nocinsc
+
+compute_pct_rank <- function(fit, resp_name, y_actual) {
+  yrep <- posterior_predict(fit, resp = resp_name)
+  rep_sds <- apply(yrep, 1, sd)
+  obs_sd <- sd(y_actual)
+  mean(rep_sds < obs_sd)  # near 0 = over-prediction, near 1 = under-prediction
+}
+
+pct_rank_table <- map_dfr(names(hs_fits), function(taxon) {
+  fit <- hs_fits[[taxon]]
+  tibble(
+    taxon = taxon,
+    abund_pct_rank = compute_pct_rank(fit, "abundance", fit$data$abundance),
+    rich_pct_rank  = compute_pct_rank(fit, "rawrich", fit$data$raw_rich)
+  )
+})
+pct_rank_table
+
+## Improving models:
+
+bf_abund_bees <- bf(abundance ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1),
+                    family = negbinomial())
+
+bf_rich_bees_nb <- bf(raw_rich ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1) +
+                        scale(abundance),
+                      family = negbinomial())
+
+hs_prior_bees_nb <- c(
+  prior(horseshoe(df = 3), class = "b", resp = "abundance"),
+  prior(horseshoe(df = 3), class = "b", resp = "rawrich")
+)
+
+fit_hs_bees_nb <- brm(
+  bf_abund_bees + bf_rich_bees_nb + set_rescor(FALSE),
+  data = data_all$bees, prior = hs_prior_bees_nb,
+  cores = 4, chains = 4, control = list(adapt_delta = 0.999)
+)
+
+max(rhat(fit_hs_bees_nb), na.rm = TRUE)
+sum(nuts_params(fit_hs_bees_nb)$Value[nuts_params(fit_hs_bees_nb)$Parameter == "divergent__"])
+compute_pct_rank(fit_hs_bees_nb, "rawrich", fit_hs_bees_nb$data$raw_rich)
+
+# saveRDS(fit_hs_bees_nb, here("Output", "Models", "Full models raw rich", "fit_sem_bees.rds"))
+# saveRDS(fixef(fit_hs_bees_nb), here("Output", "Model selection", "fixef_full_default_bees.rds"))
+
+# Quick diagnostic first -- confirm these are actually underdispersed
+# (variance < mean), not just "Poisson happens to fit poorly for
+# some other reason"
+map_dfr(c("ants", "bats", "dbtl"), function(t) {
+  tibble(taxon = t,
+         mean_rich = mean(data_all[[t]]$raw_rich),
+         var_rich = var(data_all[[t]]$raw_rich),
+         ratio = var(data_all[[t]]$raw_rich) / mean(data_all[[t]]$raw_rich))
+})
+check_dispersion <- function(taxon_name) {
+  df <- data_all[[taxon_name]]
+  df$log_abund <- log(df$abundance + 1)
+  
+  m <- glm(raw_rich ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1) + scale(log_abund),
+           family = poisson(), data = df)
+  pearson_resid <- residuals(m, type = "pearson")
+  dispersion <- sum(pearson_resid^2) / df.residual(m)
+  dispersion
+}
+
+map_dfr(c("ants", "bats", "dbtl"), ~ tibble(taxon = .x, dispersion = check_dispersion(.x)))
+
+df_ants <- data_all$ants
+df_ants$log_abund <- log(df_ants$abundance + 1)
+
+m_ants <- glm(raw_rich ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1) + scale(log_abund),
+              family = poisson(), data = df_ants)
+
+summary(m_ants)
+df.residual(m_ants)   # how many residual df are left?
+nrow(df_ants)         # sample size for this taxon specifically
+any(is.na(coef(m_ants)))  # rank deficiency check
+
+cor(df_ants$abundance, df_ants$raw_rich)
+plot(df_ants$abundance, df_ants$raw_rich)
+
+summary(df_ants$abundance / df_ants$raw_rich)
+
+table(df_ants$IsOldGrowth)
+cor(df_ants$R_RegTime, df_ants$MeanIndex1)
