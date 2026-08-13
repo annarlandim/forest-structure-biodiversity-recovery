@@ -61,6 +61,16 @@ sem_fits_simp <- map(taxa_names, ~ readRDS(
 )) %>% set_names(taxa_names)
 names(sem_fits_simp)
 
+hs_fits_simp_rg <- map(taxa_names, ~ readRDS(
+  here("Output", "Models", "Simp models raw rich - REC - RegTime", paste0("fit_simp_sem_hs_rg_rec_", .x, ".rds"))
+)) %>% set_names(taxa_names)
+names(hs_fits_simp_rg)
+
+sem_fits_simp_rg <- map(taxa_names, ~ readRDS(
+  here("Output", "Models", "Simp models raw rich - REC - RegTime", paste0("fit_simp_sem_rec_rg_", .x, ".rds"))
+)) %>% set_names(taxa_names)
+names(sem_fits_simp_rg)
+
 # =============================================================
 # Distribution-specific variance terms (each returns a PER-DRAW
 # VECTOR, never a scalar — a scalar here silently collapses the
@@ -268,6 +278,29 @@ all_std_effects_hs_simp <- all_std_effects_hs_simp %>%
 
 View(all_std_effects_hs_simp)
 
+all_std_effects_hs_simp_rg <- map_dfr(names(hs_fits_simp_rg), function(taxon) {
+  fit <- hs_fits_simp_rg[[taxon]]
+  bind_rows(
+    extract_all_paths(fit, "abundance")   %>% mutate(taxon = taxon, equation = "abundance"),
+    extract_all_paths(fit, "rawrich")     %>% mutate(taxon = taxon, equation = "richness"),
+    extract_all_paths(fit, "MeanIndex1")  %>% mutate(taxon = taxon, equation = "MeanIndex1"),
+    extract_all_paths(fit, "DeltaIndex1") %>% mutate(taxon = taxon, equation = "DeltaIndex1")
+  )
+})
+
+# arrow thickness classes for the figure (your 5-class scheme)
+all_std_effects_hs_simp_rg <- all_std_effects_hs_simp_rg %>%
+  mutate(thickness_mm = case_when(
+    pd < 0.75 ~ 0.1,
+    pd < 0.90 ~ 0.3,
+    pd < 0.95 ~ 0.5,
+    pd < 0.99 ~ 0.7,
+    TRUE      ~ 0.9
+  ),
+  crosses_null = beta_std_lo < 0 & beta_std_hi > 0)
+
+View(all_std_effects_hs_simp_rg)
+
 ## beta_std: fully standardized path coefficient (Nakagawa,
 ## Johnson & Schielzeth 2017 variance decomposition). Expected
 ## change in the response, in SD units of the response, per
@@ -308,6 +341,9 @@ extract_bayes_r2 <- function(fit, taxon_name) {
 all_r2_hs_simp <- map_dfr(names(hs_fits_simp), ~ extract_bayes_r2(hs_fits_simp[[.x]], .x))
 View(all_r2_hs_simp)
 
+all_r2_hs_simp_rg <- map_dfr(names(hs_fits_simp_rg), ~ extract_bayes_r2(hs_fits_simp_rg[[.x]], .x))
+View(all_r2_hs_simp_rg)
+
 all_std_effects_sem_simp <- map_dfr(names(sem_fits_simp), function(taxon) {
   fit <- sem_fits_simp[[taxon]]
   bind_rows(
@@ -331,14 +367,46 @@ all_std_effects_sem_simp <- all_std_effects_sem_simp %>%
 
 View(all_std_effects_sem_simp)
 
+all_std_effects_sem_simp_rg <- map_dfr(names(sem_fits_simp_rg), function(taxon) {
+  fit <- sem_fits_simp_rg[[taxon]]
+  bind_rows(
+    extract_all_paths(fit, "abundance")   %>% mutate(taxon = taxon, equation = "abundance"),
+    extract_all_paths(fit, "rawrich")     %>% mutate(taxon = taxon, equation = "richness"),
+    extract_all_paths(fit, "MeanIndex1")  %>% mutate(taxon = taxon, equation = "MeanIndex1"),
+    extract_all_paths(fit, "DeltaIndex1") %>% mutate(taxon = taxon, equation = "DeltaIndex1")
+  )
+})
+
+# arrow thickness classes for the figure (your 5-class scheme)
+all_std_effects_sem_simp_rg <- all_std_effects_sem_simp_rg %>%
+  mutate(thickness_mm = case_when(
+    pd < 0.75 ~ 0.1,
+    pd < 0.90 ~ 0.3,
+    pd < 0.95 ~ 0.5,
+    pd < 0.99 ~ 0.7,
+    TRUE      ~ 0.9
+  ),
+  crosses_null = beta_std_lo < 0 & beta_std_hi > 0)
+
+View(all_std_effects_sem_simp_rg)
+
 all_r2_sem_simp <- map_dfr(names(sem_fits_simp), ~ extract_bayes_r2(sem_fits_simp[[.x]], .x))
 View(all_r2_sem_simp)
+
+all_r2_sem_simp_rg <- map_dfr(names(sem_fits_simp_rg), ~ extract_bayes_r2(sem_fits_simp_rg[[.x]], .x))
+View(all_r2_sem_simp_rg)
 
 # write.csv(all_std_effects_hs_simp, "Output/std_ef_simp_hs.csv")
 # write.csv(all_std_effects_sem_simp, "Output/std_ef_simp_dfaut.csv")
 
 # write.csv(all_r2_hs_simp, "Output/r2_simp_hs.csv")
 # write.csv(all_r2_sem_simp, "Output/r2_simp_dfaut.csv")
+
+# write.csv(all_std_effects_hs_simp_rg, "Output/std_ef_simp_hs_rg.csv")
+# write.csv(all_std_effects_sem_simp_rg, "Output/std_ef_simp_dfaut_rg.csv")
+
+# write.csv(all_r2_hs_simp_rg, "Output/r2_simp_hs_rg.csv")
+# write.csv(all_r2_sem_simp_rg, "Output/r2_simp_dfaut_rg.csv")
 
 # ---- COEFFICIENT COMPARISON: default-prior vs horseshoe -------------------
 # The actual "does this path survive shrinkage" answer. Convergence

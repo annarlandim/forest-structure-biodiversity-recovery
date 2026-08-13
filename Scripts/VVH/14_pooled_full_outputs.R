@@ -79,11 +79,20 @@ standardize_path_pooled <- function(fit, resp_name, predictor_name) {
     stop("beta_std collapsed to a constant for ", resp_name, "_", predictor_name)
   }
 
+  # Compute summary scalars under DISTINCT names before the tibble() call.
+  # Bug precedent (found 2026-08-06): naming a tibble column "beta_std" and
+  # then referencing "beta_std" again on a LATER line within the SAME
+  # tibble() call resolves to the just-created scalar column, not the
+  # original draws vector -- silently collapsing beta_std_lo/hi/pd to the
+  # median and pinning pd at exactly 0 or 1. Never reuse a column's own
+  # name as a variable reference inside the same tibble() call.
+  b_med <- stats::median(beta_std)
+  b_lo  <- stats::quantile(beta_std, 0.025)
+  b_hi  <- stats::quantile(beta_std, 0.975)
+  b_pd  <- max(mean(beta_std > 0), mean(beta_std < 0))
+
   tibble(param = paste0(resp_name, "_", predictor_name),
-         beta_std = stats::median(beta_std),
-         beta_std_lo = stats::quantile(beta_std, 0.025),
-         beta_std_hi = stats::quantile(beta_std, 0.975),
-         pd = max(mean(beta_std > 0), mean(beta_std < 0)))
+         beta_std = b_med, beta_std_lo = b_lo, beta_std_hi = b_hi, pd = b_pd)
 }
 
 # NOTE: single-equation gaussian model, not multivariate -- resp/predictor
@@ -93,10 +102,55 @@ standardize_path_single <- function(fit, predictor_name) {
   beta_col <- paste0("b_", predictor_name)
   beta <- draws[[beta_col]]
   beta_std <- beta / stats::sd(fit$data[[as.character(fit$formula$formula[[2]])]])
-  tibble(param = predictor_name, beta_std = stats::median(beta_std),
-         beta_std_lo = stats::quantile(beta_std, 0.025),
-         beta_std_hi = stats::quantile(beta_std, 0.975),
-         pd = max(mean(beta_std > 0), mean(beta_std < 0)))
+
+  if (length(unique(round(beta_std, 12))) == 1) {
+    stop("beta_std collapsed to a constant for ", predictor_name)
+  }
+
+  # See standardize_path_pooled() above for why these must be named
+  # distinctly from the tibble columns they populate.
+  b_med <- stats::median(beta_std)
+  b_lo  <- stats::quantile(beta_std, 0.025)
+  b_hi  <- stats::quantile(beta_std, 0.975)
+  b_pd  <- max(mean(beta_std > 0), mean(beta_std < 0))
+
+  tibble(param = predictor_name, beta_std = b_med, beta_std_lo = b_lo, beta_std_hi = b_hi, pd = b_pd)
+}
+
+# Table-level sanity check (added 2026-08-06 after the tibble-shadowing bug
+# above was found producing pd == 1 for every single row in this pipeline's
+# simplified/pooled outputs). A zero-width CI is essentially impossible for
+# a genuine continuous posterior and is the specific fingerprint of that
+# bug; a large share of pd exactly 0/1 is a softer but related red flag.
+# Treat both as fatal rather than silently trusting the table.
+check_pd_sanity <- function(df, extreme_threshold = 0.30, min_n_for_fraction_check = 20) {
+  # Zero-width CI is the deterministic fingerprint of the tibble-shadowing
+  # bug and is checked unconditionally, regardless of table size.
+  n_zero_width <- sum(df$beta_std_lo == df$beta_std_hi)
+  if (n_zero_width > 0) {
+    stop(sprintf(
+      "SANITY CHECK FAILED: %d/%d rows have beta_std_lo == beta_std_hi exactly (zero-width CI) -- this is not a valid posterior result. Check standardize_path() for tibble self-shadowing or a masked var()/sd().",
+      n_zero_width, nrow(df)))
+  }
+  frac_extreme <- mean(df$pd %in% c(0, 1))
+  # The %-extreme threshold is a statistical heuristic that isn't
+  # meaningful on very small tables (e.g. this script's 4-row structural-
+  # path table, where 2 genuinely strong single-predictor effects
+  # trivially exceed 30%) -- skip it below min_n_for_fraction_check and
+  # rely on the zero-width check alone.
+  if (nrow(df) < min_n_for_fraction_check) {
+    message(sprintf(
+      "pd sanity check: zero-width CI check passed (0 flagged). Skipping the %%-extreme threshold check -- only %d rows, too few for that check to be meaningful (%.1f%% pd-extreme).",
+      nrow(df), 100 * frac_extreme))
+    return(invisible(df))
+  }
+  if (frac_extreme > extreme_threshold) {
+    stop(sprintf(
+      "SANITY CHECK FAILED: %.1f%% of rows have pd exactly 0 or 1 (%d/%d) -- implausibly high, investigate before trusting this table.",
+      100 * frac_extreme, sum(df$pd %in% c(0, 1)), nrow(df)))
+  }
+  message(sprintf("pd sanity check passed: %.1f%% pd-extreme rows, 0 zero-width CIs.", 100 * frac_extreme))
+  invisible(df)
 }
 
 extract_all_paths_pooled <- function(fit, resp_name) {
@@ -134,6 +188,7 @@ pooled_std_effects <- bind_rows(
                            "PROVISIONAL: plot-level-only fit (n=45), not the pooled multivariate fit -- pseudo-replication workaround, open question for Carsten",
                            "pooled multivariate fit"))
 
+check_pd_sanity(pooled_std_effects)
 write.csv(pooled_std_effects, file.path(out_dir, "pooled_full_std_effects.csv"), row.names = FALSE)
 cat("Saved:", file.path(out_dir, "pooled_full_std_effects.csv"), "\n")
 print(as.data.frame(pooled_std_effects))

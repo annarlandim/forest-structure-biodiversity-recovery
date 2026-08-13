@@ -61,6 +61,15 @@ sem_fits <- map(taxa_names, ~ readRDS(
 )) %>% set_names(taxa_names)
 names(hs_fits)
 
+hs_fits_rg <- map(taxa_names, ~ readRDS(
+  here("Output", "Models", "Full models raw rich - REC - RegTime", paste0("fit_sem_hs_rg_rec_", .x, ".rds"))
+)) %>% set_names(taxa_names)
+names(hs_fits_rg)
+
+sem_fits_rg <- map(taxa_names, ~ readRDS(
+  here("Output", "Models", "Full models raw rich - REC - RegTime", paste0("fit_sem_rec_rg_", .x, ".rds"))
+)) %>% set_names(taxa_names)
+names(sem_fits_rg)
 
 # =============================================================
 # Distribution-specific variance terms (each returns a PER-DRAW
@@ -270,6 +279,29 @@ all_std_effects_hs <- all_std_effects_hs %>%
 
 View(all_std_effects_hs)
 
+all_std_effects_hs_rg <- map_dfr(names(hs_fits_rg), function(taxon) {
+  fit <- hs_fits_rg[[taxon]]
+  bind_rows(
+    extract_all_paths(fit, "abundance")   %>% mutate(taxon = taxon, equation = "abundance"),
+    extract_all_paths(fit, "rawrich")     %>% mutate(taxon = taxon, equation = "richness"),
+    extract_all_paths(fit, "MeanIndex1")  %>% mutate(taxon = taxon, equation = "MeanIndex1"),
+    extract_all_paths(fit, "DeltaIndex1") %>% mutate(taxon = taxon, equation = "DeltaIndex1")
+  )
+})
+
+# arrow thickness classes for the figure (your 5-class scheme)
+all_std_effects_h_rg <- all_std_effects_hs_rg %>%
+  mutate(thickness_mm = case_when(
+    pd < 0.75 ~ 0.1,
+    pd < 0.90 ~ 0.3,
+    pd < 0.95 ~ 0.5,
+    pd < 0.99 ~ 0.7,
+    TRUE      ~ 0.9
+  ),
+  crosses_null = beta_std_lo < 0 & beta_std_hi > 0)
+
+View(all_std_effects_hs_rg)
+
 ## beta_std: fully standardized path coefficient (Nakagawa,
 ## Johnson & Schielzeth 2017 variance decomposition). Expected
 ## change in the response, in SD units of the response, per
@@ -310,6 +342,9 @@ extract_bayes_r2 <- function(fit, taxon_name) {
 all_r2_hs <- map_dfr(names(hs_fits), ~ extract_bayes_r2(hs_fits[[.x]], .x))
 View(all_r2_hs)
 
+all_r2_hs_rg <- map_dfr(names(hs_fits_rg), ~ extract_bayes_r2(hs_fits_rg[[.x]], .x))
+View(all_r2_hs_rg)
+
 all_std_effects_sem <- map_dfr(names(sem_fits), function(taxon) {
   fit <- sem_fits[[taxon]]
   bind_rows(
@@ -336,11 +371,43 @@ View(all_std_effects_sem)
 all_r2_sem <- map_dfr(names(sem_fits), ~ extract_bayes_r2(sem_fits[[.x]], .x))
 View(all_r2_sem)
 
+all_std_effects_sem_rg <- map_dfr(names(sem_fits_rg), function(taxon) {
+  fit <- sem_fits_rg[[taxon]]
+  bind_rows(
+    extract_all_paths(fit, "abundance")   %>% mutate(taxon = taxon, equation = "abundance"),
+    extract_all_paths(fit, "rawrich")     %>% mutate(taxon = taxon, equation = "richness"),
+    extract_all_paths(fit, "MeanIndex1")  %>% mutate(taxon = taxon, equation = "MeanIndex1"),
+    extract_all_paths(fit, "DeltaIndex1") %>% mutate(taxon = taxon, equation = "DeltaIndex1")
+  )
+})
+
+# arrow thickness classes for the figure (your 5-class scheme)
+all_std_effects_sem_rg <- all_std_effects_sem_rg %>%
+  mutate(thickness_mm = case_when(
+    pd < 0.75 ~ 0.1,
+    pd < 0.90 ~ 0.3,
+    pd < 0.95 ~ 0.5,
+    pd < 0.99 ~ 0.7,
+    TRUE      ~ 0.9
+  ),
+  crosses_null = beta_std_lo < 0 & beta_std_hi > 0)
+
+View(all_std_effects_sem_rg)
+
+all_r2_sem_rg <- map_dfr(names(sem_fits_rg), ~ extract_bayes_r2(sem_fits_rg[[.x]], .x))
+View(all_r2_sem_rg)
+
 # write.csv(all_std_effects_hs, "Output/std_ef_full_hs.csv")
 # write.csv(all_std_effects_sem, "Output/std_ef_full_dfaut.csv")
 
 # write.csv(all_r2_hs, "Output/r2_full_hs.csv")
 # write.csv(all_r2_sem, "Output/r2_full_dfaut.csv")
+
+# write.csv(all_std_effects_hs_rg, "Output/std_ef_full_hs_rg.csv")
+# write.csv(all_std_effects_sem_rg, "Output/std_ef_full_dfaut_rg.csv")
+
+# write.csv(all_r2_hs_rg, "Output/r2_full_hs_rg.csv")
+# write.csv(all_r2_sem_rg, "Output/r2_full_dfaut_rg.csv")
 
 # ---- COEFFICIENT COMPARISON: default-prior vs horseshoe -------------------
 # The actual "does this path survive shrinkage" answer. Convergence

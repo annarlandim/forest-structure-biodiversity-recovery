@@ -327,6 +327,8 @@ test_transformation <- function(taxon_name, response_var, explanatory_var,
   )
 }
 
+plot_relationship(data_rec_long, "log_abund", "RegTime")
+
 plot_relationship(data_rec_long, "log_abund", "R_RegTime")
 ## Raw: all
 
@@ -433,6 +435,7 @@ delta_quad_results <- pmap_dfr(quad_candidates, function(taxon, family) {
 })
 delta_quad_results
 
+plot_relationship(data_rec_long, "log_rich",  "RegTime")
 plot_relationship(data_rec_long, "log_rich",  "R_RegTime")
 # Raw: all
 
@@ -690,11 +693,18 @@ loo_quad_gbirds_mm <- loo(fit_quad_gbirds_test, moment_match = TRUE)
 loo_compare(loo_linear_gbirds, loo_quad_gbirds_mm)
 
 #--------- Mean and Delta -----------
+## Mean: log in both RegTime and R_RegTime
+## Delta: linear in both
 
 plot_level <- data_rec$ants %>%
-  distinct(Plot_ID, R_RegTime, MeanIndex1, DeltaIndex1)
+  distinct(Plot_ID, RegTime, R_RegTime, MeanIndex1, DeltaIndex1)
 
 # visual first
+ggplot(plot_level, aes(RegTime, MeanIndex1)) +
+  geom_point() + geom_smooth(method = "loess", span = 1.2) + theme_classic()
+ggplot(plot_level, aes(RegTime, DeltaIndex1)) +
+  geom_point() + geom_smooth(method = "loess", span = 1.2) + theme_classic()
+
 ggplot(plot_level, aes(R_RegTime, MeanIndex1)) +
   geom_point() + geom_smooth(method = "loess", span = 1.2) + theme_classic()
 ggplot(plot_level, aes(R_RegTime, DeltaIndex1)) +
@@ -702,19 +712,33 @@ ggplot(plot_level, aes(R_RegTime, DeltaIndex1)) +
 
 # MeanIndex1: log (saturating, monotonic) — note R_RegTime is a rank
 # starting at 1, so it's strictly positive and log() is valid directly
+
+## Reg Time
+fit_mean_lin_rg <- brm(MeanIndex1 ~ scale(RegTime), data = plot_level,
+                    cores = 4, save_pars = save_pars(all = TRUE))
+fit_mean_log_rg <- brm(MeanIndex1 ~ scale(log(RegTime +1)), data = plot_level,
+                    cores = 4, save_pars = save_pars(all = TRUE))
+loo_compare(loo(fit_mean_lin_rg), loo(fit_mean_log_rg))
+
+## R_RegTime
 fit_mean_lin <- brm(MeanIndex1 ~ scale(R_RegTime), data = plot_level,
                     cores = 4, save_pars = save_pars(all = TRUE))
 fit_mean_log <- brm(MeanIndex1 ~ scale(log(R_RegTime)), data = plot_level,
                     cores = 4, save_pars = save_pars(all = TRUE))
 loo_compare(loo(fit_mean_lin), loo(fit_mean_log))
 
-# also worth testing quadratic for MeanIndex1, since a plateau can be
-# approximated either way and you shouldn't assume log is the better fit
-fit_mean_quad <- brm(MeanIndex1 ~ scale(R_RegTime) + I(scale(R_RegTime)^2),
-                     data = plot_level, cores = 4, save_pars = save_pars(all = TRUE))
-loo_compare(loo(fit_mean_lin), loo(fit_mean_log), loo(fit_mean_quad))
 
 # DeltaIndex1: quadratic (non-monotonic)
+
+## RegTime
+
+fit_delta_lin_rg  <- brm(DeltaIndex1 ~ scale(RegTime), data = plot_level,
+                      cores = 4, save_pars = save_pars(all = TRUE))
+fit_delta_quad_rg <- brm(DeltaIndex1 ~ scale(RegTime) + I(scale(RegTime)^2),
+                      data = plot_level, cores = 4, save_pars = save_pars(all = TRUE))
+loo_compare(loo(fit_delta_lin_rg), loo(fit_delta_quad_rg))
+
+## R_RegTime
 fit_delta_lin  <- brm(DeltaIndex1 ~ scale(R_RegTime), data = plot_level,
                       cores = 4, save_pars = save_pars(all = TRUE))
 fit_delta_quad <- brm(DeltaIndex1 ~ scale(R_RegTime) + I(scale(R_RegTime)^2),

@@ -119,6 +119,35 @@ extract_all_paths <- function(fit, resp_name) {
   map_dfr(predictors, ~ standardize_path(fit, resp_name, .x))
 }
 
+# Table-level sanity check, added 2026-08-06 after a tibble-self-shadowing
+# bug was found producing pd == 1 for 100% of rows in this pipeline's
+# simplified/pooled output scripts (13/14/15) -- absent here since this
+# script already computed b_med/b_lo/b_hi/b_pd under distinct names before
+# the tibble() call, but adding the check anyway so this stays true by
+# verification, not by accident, and so any future edit here is caught too.
+check_pd_sanity <- function(df, extreme_threshold = 0.30, min_n_for_fraction_check = 20) {
+  n_zero_width <- sum(df$beta_std_lo == df$beta_std_hi)
+  if (n_zero_width > 0) {
+    stop(sprintf(
+      "SANITY CHECK FAILED: %d/%d rows have beta_std_lo == beta_std_hi exactly (zero-width CI) -- this is not a valid posterior result. Check standardize_path() for tibble self-shadowing or a masked var()/sd().",
+      n_zero_width, nrow(df)))
+  }
+  frac_extreme <- mean(df$pd %in% c(0, 1))
+  if (nrow(df) < min_n_for_fraction_check) {
+    message(sprintf(
+      "pd sanity check: zero-width CI check passed (0 flagged). Skipping the %%-extreme threshold check -- only %d rows, too few for that check to be meaningful (%.1f%% pd-extreme).",
+      nrow(df), 100 * frac_extreme))
+    return(invisible(df))
+  }
+  if (frac_extreme > extreme_threshold) {
+    stop(sprintf(
+      "SANITY CHECK FAILED: %.1f%% of rows have pd exactly 0 or 1 (%d/%d) -- implausibly high, investigate before trusting this table.",
+      100 * frac_extreme, sum(df$pd %in% c(0, 1)), nrow(df)))
+  }
+  message(sprintf("pd sanity check passed: %.1f%% pd-extreme rows, 0 zero-width CIs.", 100 * frac_extreme))
+  invisible(df)
+}
+
 add_thickness <- function(df) {
   df %>% mutate(
     thickness_mm = case_when(
@@ -155,6 +184,7 @@ cat("Building standardized-effects table: default (appendix)...\n")
 all_std_effects_default <- build_table(sem_fits, "default")
 
 all_std_effects <- bind_rows(all_std_effects_hs, all_std_effects_default)
+check_pd_sanity(all_std_effects)
 write.csv(all_std_effects, file.path(out_dir, "full_std_effects.csv"), row.names = FALSE)
 cat("Saved:", file.path(out_dir, "full_std_effects.csv"), "\n")
 

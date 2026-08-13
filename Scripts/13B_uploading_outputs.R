@@ -50,6 +50,9 @@ hs_pooled_r2_simp <- read.csv("Output/pooled_r2_simp_hs_and_dfaut.csv") %>% filt
 simp_hs <- read.csv("Output/std_ef_simp_hs.csv")
 r2_simp_hs <- read.csv("Output/r2_simp_hs.csv")
 
+simp_hs_rg <- read.csv("Output/std_ef_simp_hs_rg.csv")
+r2_simp_hs_rg <- read.csv("Output/r2_simp_hs_rg.csv")
+
 ants_hs_simp <- readRDS("Output/Models/Simp models raw rich - REC/fit_simp_sem_hs_rec_ants.rds")
 summary(ants_hs_simp)
 bats_hs_simp <- readRDS("Output/Models/Simp models raw rich - REC/fit_simp_sem_hs_rec_bats.rds")
@@ -123,9 +126,8 @@ summary(trmt_df_full)
 
 ## Simplified model
 
-df_pooled_simp <- read.csv("Output/pooled_std_ef_simp_hs_and_dfaut.csv") %>% filter(model == "default")
-df_pooled_r2_simp <- read.csv("Output/pooled_r2_simp_hs_and_dfaut.csv") %>% filter(model == "default")
-df_pooled_r2_simp_md <- read.csv("Output/pooled_r2_simp_hs_and_dfaut_mean_and_delta.csv") %>% filter(model == "default")
+df_pooled_simp <- read.csv("Output/pooled_std_ef_simp_hs_and_dfaut.csv") %>% filter(model == "simp_default")
+df_pooled_r2_simp <- read.csv("Output/pooled_r2_simp_hs_and_dfaut.csv") %>% filter(model == "simp_default")
 
 simp_dfaut <- read.csv("Output/std_ef_simp_dfaut.csv")
 r2_simp_dfaut <- read.csv("Output/r2_simp_dfaut.csv")
@@ -161,5 +163,200 @@ summary(trmt_df_simp)
 
 
 
+
+#############################################################
+## FINAL PP_CHECK SUMMARY (horseshoe, all fixes applied)
+##
+## Convergence: clean across all 13 taxa. g_birds' single divergence
+## and noc_insc's 5 divergences (out of 4000+ draws each) are both
+## non-issues -- confirmed confined to horseshoe's own auxiliary
+## hs_global_*/hs_local_*/hs_slab_* parameters, not the b_*
+## regression coefficients.
+##
+## Same two unresolved severe cases as the default-prior model:
+##   - noc_insc, both equations (0.001 / 0.007)
+##   - moths richness (0.034)
+## Same three notable/borderline cells: ants richness (0.065, moot
+## pending data bug), bats richness (0.069), f_birds abundance
+## (0.122), dbtl richness (0.146).
+##
+## KEY FINDING: horseshoe systematically improves calibration
+## relative to default priors for every flagged cell -- none got
+## worse, several moved from severe to merely notable (e.g. f_birds
+## abundance 0.066->0.122, moths richness 0.016->0.034). This is
+## independent supporting evidence for horseshoe as the primary
+## specification, beyond Carsten's stated preference and the
+## shrinkage-comparison rationale.
+#############################################################
+
+# ---- COEFFICIENT COMPARISON: default-prior vs horseshoe -------------------
+# The actual "does this path survive shrinkage" answer. Convergence
+# diagnostics do not address this. Goes in the APPENDIX per Carsten;
+# the horseshoe model alone is the main result.
+
+default_fixef <- map(taxa_names, ~ readRDS(
+  here("Output", "Model selection", paste0("fixef_default_rec_", .x, ".rds"))
+)) %>% set_names(taxa_names)
+
+hs_fixef <- map(taxa_names, ~ readRDS(
+  here("Output", "Model selection", paste0("fixef_hs_rec_", .x, ".rds"))
+)) %>% set_names(taxa_names)
+
+compare_shrinkage <- function(taxon_name, default_tbl, hs_tbl) {
+  def <- as.data.frame(default_tbl)
+  hs  <- as.data.frame(hs_tbl)
+  
+  common_rows <- intersect(rownames(def), rownames(hs))
+  def <- def[common_rows, ]
+  hs  <- hs[common_rows, ]
+  
+  excl_zero_default <- (def$Q2.5 > 0 & def$Q97.5 > 0) | (def$Q2.5 < 0 & def$Q97.5 < 0)
+  excl_zero_hs      <- (hs$Q2.5  > 0 & hs$Q97.5  > 0) | (hs$Q2.5  < 0 & hs$Q97.5  < 0)
+  
+  tibble(
+    taxon              = taxon_name,
+    coefficient        = common_rows,
+    default_estimate   = def$Estimate,
+    default_lower      = def$Q2.5,
+    default_upper      = def$Q97.5,
+    default_excl_zero  = excl_zero_default,
+    hs_estimate        = hs$Estimate,
+    hs_lower           = hs$Q2.5,
+    hs_upper           = hs$Q97.5,
+    hs_excl_zero       = excl_zero_hs,
+    conclusion_changed = excl_zero_default != excl_zero_hs
+  )
+}
+
+shrinkage_comparison <- map_dfr(
+  taxa_names,
+  ~ compare_shrinkage(.x, default_fixef[[.x]], hs_fixef[[.x]])
+)
+
+shrinkage_comparison %>% filter(conclusion_changed) %>% print(n = Inf)
+print(shrinkage_comparison, n = Inf)
+
+# per-taxon summary: how many non-intercept paths flipped
+shrinkage_comparison %>%
+  filter(!grepl("Intercept", coefficient)) %>%
+  group_by(taxon) %>%
+  summarise(n_paths = n(), n_flipped = sum(conclusion_changed))
+# On data_all: 9 of 91 non-intercept coefficients flipped across the 13
+# taxa, and the pooled model showed no changes -- consistent with
+# "enough data for the pooled model, not enough per taxon".
+# Carsten asked directly whether that is the right reading; answer it
+# from THESE numbers, not the data_all ones.
+
+# ---- COEFFICIENT COMPARISON: default-prior vs horseshoe -------------------
+# Incidence Rate Ratio: this is the count-model analogue of an 
+# odds ratio in logistic regression
+# exp(β) = multiplicative change in expected count per 1-SD change in X 
+
+extract_std_effects <- function(fit, resp_name) {
+  draws  <- as_draws_df(fit)
+  b_cols <- draws[, grepl(paste0("^b_", resp_name), names(draws))]
+  
+  tibble(
+    param        = names(b_cols),
+    median_beta  = sapply(b_cols, median),
+    IRR          = sapply(b_cols, function(x) median(exp(x))),
+    IRR_lower    = sapply(b_cols, function(x) quantile(exp(x), 0.025)),
+    IRR_upper    = sapply(b_cols, function(x) quantile(exp(x), 0.975)),
+    pct_change   = (IRR - 1) * 100,
+    pd           = sapply(b_cols, function(x) max(mean(x > 0), mean(x < 0)))
+  )
+}
+all_std_effects <- map_dfr(names(hs_fits), function(taxon) {
+  fit <- hs_fits[[taxon]]
+  
+  bind_rows(
+    extract_std_effects(fit, "abundance") %>% mutate(taxon = taxon, equation = "abundance"),
+    extract_std_effects(fit, "rawrich")   %>% mutate(taxon = taxon, equation = "richness")
+  )
+})
+
+all_std_effects %>% filter(taxon == "ants")
+min_thickness <- 0.1
+max_thickness <- 1.5
+thickness_mm <- min_thickness + (max_thickness - min_thickness) * ((all_std_effects[all_std_effects$taxon == "ants", "pd"] - 0.5) / 0.5)^2
+
+thickness <- 1 + 5 * ((all_std_effects[all_std_effects$taxon == "ants", "pd"] - 0.5) / 0.5)^2
+thickness
+
+extract_bayes_r2 <- function(fit, taxon_name) {
+  r2_abund <- bayes_R2(fit, resp = "abundance")
+  r2_rich  <- bayes_R2(fit, resp = "rawrich")
+  
+  tibble(
+    taxon    = taxon_name,
+    equation = c("abundance", "richness"),
+    R2       = c(r2_abund[1, "Estimate"], r2_rich[1, "Estimate"]),
+    R2_lower = c(r2_abund[1, "Q2.5"],     r2_rich[1, "Q2.5"]),
+    R2_upper = c(r2_abund[1, "Q97.5"],    r2_rich[1, "Q97.5"])
+  )
+}
+
+all_r2 <- map_dfr(names(hs_fits), ~ extract_bayes_r2(hs_fits[[.x]], .x))
+all_r2
+
+## --- Other robustness checks ##
+
+vvh_std <- read.csv("Output/VVH/Step5_results/simp_std_effects.csv")
+
+#############################################################
+## INTERPRETING extract_std_effects() OUTPUT
+##
+## Every structural predictor (R_RegTime, MeanIndex1, DeltaIndex1)
+## and the abundance mediator enter every model as scale(x) - so
+## every coefficient describes the effect of a ONE-SD change in
+## that predictor, not a one-unit change. E.g. for R_RegTime
+## (a rank variable ~1-20), one SD is roughly several rank-units,
+## not "one step up the regeneration gradient."
+##
+## Because every family here uses a LOG link for the mean (mu),
+## a coefficient beta on that scale is not itself interpretable
+## as a real-world effect size - it describes a change in
+## log(expected count), not the count itself. Converting:
+##
+##   IRR = exp(beta)
+##
+## is the Incidence Rate Ratio: the multiplicative factor applied
+## to the expected count per 1-SD change in the predictor.
+##   IRR > 1 -> count increases with the predictor
+##   IRR < 1 -> count decreases
+##   IRR = 1 -> no effect
+##
+## pct_change = (IRR - 1) * 100 is the SAME information as IRR,
+## just phrased as a percentage instead of a multiplicative factor.
+## pct_change = 4.94 means IRR = 1.0494, i.e. a 4.94% INCREASE in
+## expected count per 1-SD change in the predictor - NOT a 4.94-fold
+## increase, and NOT "increases by 4.94 units." This distinction is
+## easy to misread and worth double-checking before it goes into
+## any figure or table: a modest-sounding "+4.94%" and a dramatic
+## "4.94-fold increase" are very different claims, and pct_change
+## only ever describes the former.
+##
+## median_beta (the raw log-scale coefficient) is an intermediate
+## quantity only - not meaningful to report or display directly,
+## since "a 1-SD increase changes log(richness) by 0.3" conveys
+## nothing to a reader without the exponentiation already done.
+##
+## pd (probability of direction) is the posterior probability the
+## effect is in the direction of its median (whichever side of zero
+## most of the posterior mass sits on). Per Carsten's email, this is
+## the Bayesian-appropriate way to express confidence in a path -
+## NOT a p<0.05 significance cutoff. An effect with pd = 0.91 is a
+## real, gradient signal even though its 95% CI may cross zero; it
+## should not be shown as a dashed/"non-significant" arrow in the
+## path diagram. Arrow weight/opacity in the figure should scale
+## CONTINUOUSLY with pd, not be thresholded into significant/
+## non-significant.
+##
+## CAVEAT for zero-inflated taxa (g_birds): parameters prefixed
+## zi_ use a LOGIT link for the zero-inflation probability, not a
+## log link. exp(beta) on a zi_ parameter is an ODDS RATIO for the
+## probability of a structural zero - a different quantity from an
+## IRR and must not be reported in the same column/units.
+#############################################################
 
 

@@ -62,11 +62,21 @@ standardize_path_pooled <- function(fit, resp_name, predictor_name) {
   if (length(unique(round(beta_std, 12))) == 1) {
     stop("beta_std collapsed to a constant for ", resp_name, "_", predictor_name)
   }
+
+  # Compute summary scalars under DISTINCT names before the tibble() call.
+  # Bug precedent (found 2026-08-06): naming a tibble column "beta_std" and
+  # then referencing "beta_std" again on a LATER line within the SAME
+  # tibble() call resolves to the just-created scalar column, not the
+  # original draws vector -- silently collapsing beta_std_lo/hi/pd to the
+  # median and pinning pd at exactly 0 or 1. Never reuse a column's own
+  # name as a variable reference inside the same tibble() call.
+  b_med <- stats::median(beta_std)
+  b_lo  <- stats::quantile(beta_std, 0.025)
+  b_hi  <- stats::quantile(beta_std, 0.975)
+  b_pd  <- max(mean(beta_std > 0), mean(beta_std < 0))
+
   tibble(param = paste0(resp_name, "_", predictor_name),
-         beta_std = stats::median(beta_std),
-         beta_std_lo = stats::quantile(beta_std, 0.025),
-         beta_std_hi = stats::quantile(beta_std, 0.975),
-         pd = max(mean(beta_std > 0), mean(beta_std < 0)))
+         beta_std = b_med, beta_std_lo = b_lo, beta_std_hi = b_hi, pd = b_pd)
 }
 
 standardize_path_single <- function(fit, predictor_name) {
@@ -74,10 +84,41 @@ standardize_path_single <- function(fit, predictor_name) {
   beta_col <- paste0("b_", predictor_name)
   beta <- draws[[beta_col]]
   beta_std <- beta / stats::sd(fit$data[[as.character(fit$formula$formula[[2]])]])
-  tibble(param = predictor_name, beta_std = stats::median(beta_std),
-         beta_std_lo = stats::quantile(beta_std, 0.025),
-         beta_std_hi = stats::quantile(beta_std, 0.975),
-         pd = max(mean(beta_std > 0), mean(beta_std < 0)))
+
+  if (length(unique(round(beta_std, 12))) == 1) {
+    stop("beta_std collapsed to a constant for ", predictor_name)
+  }
+
+  b_med <- stats::median(beta_std)
+  b_lo  <- stats::quantile(beta_std, 0.025)
+  b_hi  <- stats::quantile(beta_std, 0.975)
+  b_pd  <- max(mean(beta_std > 0), mean(beta_std < 0))
+
+  tibble(param = predictor_name, beta_std = b_med, beta_std_lo = b_lo, beta_std_hi = b_hi, pd = b_pd)
+}
+
+# Table-level sanity check -- see 13_simp_outputs.R for full rationale.
+check_pd_sanity <- function(df, extreme_threshold = 0.30, min_n_for_fraction_check = 20) {
+  n_zero_width <- sum(df$beta_std_lo == df$beta_std_hi)
+  if (n_zero_width > 0) {
+    stop(sprintf(
+      "SANITY CHECK FAILED: %d/%d rows have beta_std_lo == beta_std_hi exactly (zero-width CI) -- this is not a valid posterior result. Check standardize_path() for tibble self-shadowing or a masked var()/sd().",
+      n_zero_width, nrow(df)))
+  }
+  frac_extreme <- mean(df$pd %in% c(0, 1))
+  if (nrow(df) < min_n_for_fraction_check) {
+    message(sprintf(
+      "pd sanity check: zero-width CI check passed (0 flagged). Skipping the %%-extreme threshold check -- only %d rows, too few for that check to be meaningful (%.1f%% pd-extreme).",
+      nrow(df), 100 * frac_extreme))
+    return(invisible(df))
+  }
+  if (frac_extreme > extreme_threshold) {
+    stop(sprintf(
+      "SANITY CHECK FAILED: %.1f%% of rows have pd exactly 0 or 1 (%d/%d) -- implausibly high, investigate before trusting this table.",
+      100 * frac_extreme, sum(df$pd %in% c(0, 1)), nrow(df)))
+  }
+  message(sprintf("pd sanity check passed: %.1f%% pd-extreme rows, 0 zero-width CIs.", 100 * frac_extreme))
+  invisible(df)
 }
 
 extract_all_paths_pooled <- function(fit, resp_name) {
@@ -110,6 +151,7 @@ simp_std_effects <- bind_rows(
                            "PROVISIONAL: plot-level-only fit (n=45), not the pooled multivariate fit -- pseudo-replication workaround, open question for Carsten",
                            "pooled multivariate fit"))
 
+check_pd_sanity(simp_std_effects)
 write.csv(simp_std_effects, file.path(out_dir, "pooled_simp_std_effects.csv"), row.names = FALSE)
 cat("Saved:", file.path(out_dir, "pooled_simp_std_effects.csv"), "\n")
 print(as.data.frame(simp_std_effects))
