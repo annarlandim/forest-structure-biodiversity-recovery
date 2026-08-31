@@ -8,10 +8,34 @@
 ## clean from scratch per instruction, since both the taxon-stacked
 ## dataframe and the excluded/included set changed.
 ##
-## Pools abundance + richness across all 14 taxa. VVH-mean/VVH-delta are
-## plot-level, not taxon-varying, so -- matching the PCA-based pipeline's
-## precedent exactly -- they are NOT part of the pooled hierarchical
-## model, only the per-taxon SEMs.
+## Pools abundance + richness across all 14 taxa, as two separate
+## single-equation models. VVH-mean/VVH-delta are plot-level, not
+## taxon-varying, so they are NOT part of the pooled hierarchical model
+## here -- they enter only as given predictors of abundance/richness, and
+## are handled separately by 11_pooled_structural_paths.R's plot-level
+## fit.
+##
+## CORRECTION (2026-08-26): this header previously claimed that omitting
+## VVH-mean/VVH-delta from the pooled model "matches the PCA-based
+## pipeline's precedent exactly." That is not accurate -- checked
+## directly against the line-by-line pooled-model deviation audit in
+## Output/Rarefied/STATUS_TABLE.md. The main PCA-based pipeline
+## (11B_pooled_full_outputs_rec.R) actually fits ONE JOINT 4-equation
+## model per prior regime (MeanIndex1 + DeltaIndex1 + abundance +
+## richness, architecturally combined via set_rescor(FALSE)), then
+## separately measures a pseudo-replication SE-deflation problem
+## (~sqrt(12), confirmed against a dedicated plot-level-only fit) and
+## reports MeanIndex1/DeltaIndex1 coefficients from that plot-level fit
+## specifically because of it -- a narrow, quantified, documented call,
+## not an architectural omission. This script never fits the joint
+## 4-equation version at all; it goes straight to two separate
+## single-equation models plus a plot-level-only fit. The RESULT is
+## similar (both report structural paths from a plot-level fit), but the
+## METHOD differs, and the claim of exact precedent-matching was false.
+## Not changed here pending the user's call on whether to redo this as a
+## true joint fit (see STATUS_TABLE.md's "VVH pooled-model architecture"
+## open item) -- comment corrected to state what this script actually
+## does.
 ##
 ## Pooled family: negbinomial for both abundance and richness, with a
 ## taxon-varying shape ~ (1|group). This lets the hierarchical shape

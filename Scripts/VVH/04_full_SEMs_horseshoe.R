@@ -147,7 +147,7 @@ bf_abund_bees <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta
                     family = negbinomial())
 bf_rich_bees  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) +
                       scale(abundance),
-                    family = poisson())
+                    family = negbinomial())  # corrected 2026-08-20, see 03_full_SEMs.R
 fit_sem_bees_hs <- checkpoint(ckpt_path("S2", "bees"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_bees + bf_rich_bees + set_rescor(FALSE),
@@ -236,8 +236,8 @@ rm(fit_sem_moths_hs); gc()
 bf_abund_gbirds <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh),
                       family = zero_inflated_negbinomial())
 bf_rich_gbirds  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) +
-                        scale(abundance),
-                      family = zero_inflated_poisson())
+                        scale(log(abundance + 1)) + I(scale(log(abundance + 1))^2),
+                      family = zero_inflated_poisson())  # corrected 2026-08-20, see 03_full_SEMs.R
 fit_sem_gbirds_hs <- checkpoint(ckpt_path("S2", "gbirds"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_gbirds + bf_rich_gbirds + set_rescor(FALSE),

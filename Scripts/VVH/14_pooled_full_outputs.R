@@ -33,50 +33,69 @@ structural_fits <- readRDS(file.path(out_dir, "structural_path_fits_PROVISIONAL.
 
 # =============================================================
 # Distribution-specific variance, pooled-model versions
-# shape ~ (1|group): use the population-level shape_Intercept (average
+#
+# BUG FIX (2026-08-26): these pooled abundance/richness models are
+# SINGLE-EQUATION fits (shape ~ (1|group) is a dpar sub-formula of the
+# SAME response, not a second multivariate response) -- confirmed
+# directly via variables(fit) on the actual checkpoints, which come out
+# as "b_MeanIndex1_s"/"b_shape_Intercept" etc, NOT "b_abundance_
+# MeanIndex1_s"/"b_shape_abundance_Intercept". The previous version of
+# this script assumed multivariate-style "b_<resp>_<pred>" naming
+# (copied from the per-taxon SEM scripts, which genuinely are
+# multivariate), which never matched any real column here -- extract_
+# all_paths_pooled() silently returned 0 rows for every predictor, so
+# pooled_full_std_effects.csv contained ONLY the VVH_mean/VVH_delta
+# structural rows, with abundance and richness paths missing entirely,
+# with no error at any point. Found while building the Rarefied
+# pipeline's analogous output scripts and checking real parameter names
+# before trusting the extraction logic; confirmed empirically against
+# this file's own output on disk. Fixed here to use the verified-correct
+# unprefixed naming ("b_<pred>", "b_shape_Intercept").
+#
+# shape ~ (1|group): use the population-level b_shape_Intercept (average
 # log(shape) across groups) for standardizing the FIXED effect, same
-## logic as 11B.
+# logic as 11B.
 # =============================================================
 
-dist_var_poisson_pooled <- function(fit, resp_name) {
-  epred      <- posterior_epred(fit, resp = resp_name)
+dist_var_poisson_pooled <- function(fit) {
+  epred      <- posterior_epred(fit)
   mu_by_draw <- rowMeans(epred)
   log(1 + 1 / mu_by_draw)
 }
 
-dist_var_negbinomial_pooled <- function(fit, resp_name) {
-  epred      <- posterior_epred(fit, resp = resp_name)
+dist_var_negbinomial_pooled <- function(fit) {
+  epred      <- posterior_epred(fit)
   mu_by_draw <- rowMeans(epred)
   draws     <- as_draws_df(fit)
-  shape_col <- paste0("b_shape_", resp_name, "_Intercept")
+  shape_col <- "b_shape_Intercept"
   if (!shape_col %in% names(draws)) stop("shape parameter '", shape_col, "' not found -- check names(draws)")
   theta <- exp(draws[[shape_col]])
   log(1 + 1 / mu_by_draw + 1 / theta)
 }
 
-get_family_type_pooled <- function(fit, resp_name) fit$formula$forms[[resp_name]]$family$family
-
-standardize_path_pooled <- function(fit, resp_name, predictor_name) {
+standardize_path_pooled <- function(fit, predictor_name) {
   draws    <- as_draws_df(fit)
-  beta_col <- paste0("b_", resp_name, "_", predictor_name)
+  beta_col <- paste0("b_", predictor_name)
   if (!beta_col %in% names(draws)) return(NULL)
   beta <- draws[[beta_col]]
 
-  fam <- get_family_type_pooled(fit, resp_name)
+  fam      <- fit$family$family
+  resp_col <- as.character(fit$formula$formula[[2]])
+
   if (fam == "gaussian") {
-    beta_std <- beta / stats::sd(fit$data[[resp_name]])
+    beta_std <- beta / stats::sd(fit$data[[resp_col]])
   } else {
-    epred    <- posterior_epred(fit, resp = resp_name)
+    epred    <- posterior_epred(fit)
     var_eta  <- apply(log(epred), 1, stats::var)
     var_dist <- switch(fam,
-                       "poisson"     = dist_var_poisson_pooled(fit, resp_name),
-                       "negbinomial" = dist_var_negbinomial_pooled(fit, resp_name),
+                       "poisson"     = dist_var_poisson_pooled(fit),
+                       "negbinomial" = dist_var_negbinomial_pooled(fit),
                        stop("family not handled: ", fam))
     beta_std <- beta / sqrt(var_eta + var_dist)
   }
 
   if (length(unique(round(beta_std, 12))) == 1) {
-    stop("beta_std collapsed to a constant for ", resp_name, "_", predictor_name)
+    stop("beta_std collapsed to a constant for ", predictor_name)
   }
 
   # Compute summary scalars under DISTINCT names before the tibble() call.
@@ -91,7 +110,7 @@ standardize_path_pooled <- function(fit, resp_name, predictor_name) {
   b_hi  <- stats::quantile(beta_std, 0.975)
   b_pd  <- max(mean(beta_std > 0), mean(beta_std < 0))
 
-  tibble(param = paste0(resp_name, "_", predictor_name),
+  tibble(param = predictor_name,
          beta_std = b_med, beta_std_lo = b_lo, beta_std_hi = b_hi, pd = b_pd)
 }
 
@@ -153,12 +172,18 @@ check_pd_sanity <- function(df, extreme_threshold = 0.30, min_n_for_fraction_che
   invisible(df)
 }
 
-extract_all_paths_pooled <- function(fit, resp_name) {
+# Exclude the main Intercept and any dpar (shape) intercept -- those
+# aren't structural predictors of the mean model.
+extract_all_paths_pooled <- function(fit) {
   draws      <- as_draws_df(fit)
-  b_cols     <- grep(paste0("^b_", resp_name, "_"), names(draws), value = TRUE)
-  predictors <- gsub(paste0("^b_", resp_name, "_"), "", b_cols)
-  predictors <- setdiff(predictors, "Intercept")
-  map_dfr(predictors, ~ standardize_path_pooled(fit, resp_name, .x))
+  all_b      <- grep("^b_", names(draws), value = TRUE)
+  predictors <- setdiff(all_b, "b_Intercept")
+  predictors <- predictors[!grepl("^b_shape_", predictors)]
+  predictors <- gsub("^b_", "", predictors)
+  if (length(predictors) == 0) {
+    stop("No structural fixed-effect predictors found for this pooled fit -- check variables(fit) for a naming-convention mismatch.")
+  }
+  map_dfr(predictors, ~ standardize_path_pooled(fit, .x))
 }
 
 add_thickness <- function(df) {
@@ -175,10 +200,10 @@ add_thickness <- function(df) {
 # =============================================================
 
 pooled_std_effects <- bind_rows(
-  extract_all_paths_pooled(fit_pooled_abund_default, "abundance") %>% mutate(model = "default", equation = "abundance"),
-  extract_all_paths_pooled(fit_pooled_rich_default,  "rawrich")   %>% mutate(model = "default", equation = "richness"),
-  extract_all_paths_pooled(fit_pooled_abund_hs,       "abundance") %>% mutate(model = "horseshoe", equation = "abundance"),
-  extract_all_paths_pooled(fit_pooled_rich_hs,        "rawrich")   %>% mutate(model = "horseshoe", equation = "richness"),
+  extract_all_paths_pooled(fit_pooled_abund_default) %>% mutate(model = "default", equation = "abundance"),
+  extract_all_paths_pooled(fit_pooled_rich_default)  %>% mutate(model = "default", equation = "richness"),
+  extract_all_paths_pooled(fit_pooled_abund_hs)      %>% mutate(model = "horseshoe", equation = "abundance"),
+  extract_all_paths_pooled(fit_pooled_rich_hs)       %>% mutate(model = "horseshoe", equation = "richness"),
   standardize_path_single(structural_fits$mean_default,  "scalelogR_RegTime") %>% mutate(model = "default",   equation = "VVH_mean"),
   standardize_path_single(structural_fits$delta_default, "scaleR_RegTime")    %>% mutate(model = "default",   equation = "VVH_delta"),
   standardize_path_single(structural_fits$mean_hs,       "scalelogR_RegTime") %>% mutate(model = "horseshoe", equation = "VVH_mean"),
@@ -198,8 +223,10 @@ print(as.data.frame(pooled_std_effects))
 # =============================================================
 
 extract_bayes_r2_pooled <- function(fit_abund, fit_rich, model_name) {
-  r2_abund <- bayes_R2(fit_abund, resp = "abundance")
-  r2_rich  <- bayes_R2(fit_rich, resp = "rawrich")
+  # Same single-equation fix as standardize_path_pooled() above -- these
+  # fits are not multivariate, so no resp= argument.
+  r2_abund <- bayes_R2(fit_abund)
+  r2_rich  <- bayes_R2(fit_rich)
   tibble(model = model_name, equation = c("abundance", "richness"),
          R2 = c(r2_abund[1,"Estimate"], r2_rich[1,"Estimate"]),
          R2_lower = c(r2_abund[1,"Q2.5"], r2_rich[1,"Q2.5"]),

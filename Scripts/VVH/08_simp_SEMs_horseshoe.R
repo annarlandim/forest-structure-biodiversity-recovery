@@ -106,7 +106,7 @@ stage2_diag$bats <- diagnose(fit, "bats"); rm(fit); gc()
 
 ## bees -----------------------------------------------------------------
 bf_abund_bees <- bf(abundance ~ scale(mean_vvh), family = negbinomial())
-bf_rich_bees  <- bf(raw_rich ~ scale(R_RegTime) + scale(delta_vvh) + scale(abundance), family = poisson())
+bf_rich_bees  <- bf(raw_rich ~ scale(R_RegTime) + scale(delta_vvh) + scale(abundance), family = negbinomial())  # corrected 2026-08-20, see 03_full_SEMs.R
 fit <- checkpoint(ckpt_path("S2", "bees"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_bees + bf_rich_bees + set_rescor(FALSE),
@@ -149,7 +149,7 @@ fit <- checkpoint(ckpt_path("S2", "frogs"), {
 stage2_diag$frogs <- diagnose(fit, "frogs"); rm(fit); gc()
 
 ## ll_art (n=22) ------------------------------------------------------------
-bf_abund_llart <- bf(abundance ~ scale(mean_vvh), family = poisson())
+bf_abund_llart <- bf(abundance ~ scale(mean_vvh), family = negbinomial())  # re-corrected 2026-08-20, see 03_full_SEMs.R (Step 2b's poisson call was itself miscalibrated)
 bf_rich_llart  <- bf(raw_rich ~ scale(R_RegTime) + scale(delta_vvh) + scale(abundance), family = negbinomial())
 fit <- checkpoint(ckpt_path("S2", "llart"), {
   gc()
@@ -183,7 +183,7 @@ stage2_diag$fbirds <- diagnose(fit, "fbirds"); rm(fit); gc()
 
 ## g_birds -----------------------------------------------------------------
 bf_abund_gbirds <- bf(abundance ~ scale(mean_vvh), family = zero_inflated_negbinomial())
-bf_rich_gbirds  <- bf(raw_rich ~ scale(R_RegTime) + scale(delta_vvh) + scale(abundance), family = zero_inflated_poisson())
+bf_rich_gbirds  <- bf(raw_rich ~ scale(R_RegTime) + scale(delta_vvh) + scale(log(abundance + 1)) + I(scale(log(abundance + 1))^2), family = zero_inflated_poisson())  # corrected 2026-08-20, see 03_full_SEMs.R
 fit <- checkpoint(ckpt_path("S2", "gbirds"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_gbirds + bf_rich_gbirds + set_rescor(FALSE),

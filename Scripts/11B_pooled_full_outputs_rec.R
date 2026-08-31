@@ -7,12 +7,6 @@
 ## set_rescor(FALSE), rather than separate abundance and richness
 ## models.
 ##
-## ANTS EXCLUDED. abundance == raw_rich for every ants row
-## (unresolved data bug). In a pooled model this is worse than in
-## the per-taxon models: ants would contribute 45 rows of a
-## perfectly deterministic abundance->richness relationship to the
-## very path being estimated. group therefore has 12 levels.
-##
 ## SPECIFICATION (settled earlier on data_rec):
 ##   - uncorrelated random slopes (||). Correlated slopes converge
 ##     on data_rec (R-hat 1.010, 0 divergences) but every

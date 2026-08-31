@@ -61,15 +61,15 @@ sem_fits_simp <- map(taxa_names, ~ readRDS(
 )) %>% set_names(taxa_names)
 names(sem_fits_simp)
 
-hs_fits_simp_rg <- map(taxa_names, ~ readRDS(
-  here("Output", "Models", "Simp models raw rich - REC - RegTime", paste0("fit_simp_sem_hs_rg_rec_", .x, ".rds"))
-)) %>% set_names(taxa_names)
-names(hs_fits_simp_rg)
-
-sem_fits_simp_rg <- map(taxa_names, ~ readRDS(
-  here("Output", "Models", "Simp models raw rich - REC - RegTime", paste0("fit_simp_sem_rec_rg_", .x, ".rds"))
-)) %>% set_names(taxa_names)
-names(sem_fits_simp_rg)
+# hs_fits_simp_rg <- map(taxa_names, ~ readRDS(
+#   here("Output", "Models", "Simp models raw rich - REC - RegTime", paste0("fit_simp_sem_hs_rg_rec_", .x, ".rds"))
+# )) %>% set_names(taxa_names)
+# names(hs_fits_simp_rg)
+# 
+# sem_fits_simp_rg <- map(taxa_names, ~ readRDS(
+#   here("Output", "Models", "Simp models raw rich - REC - RegTime", paste0("fit_simp_sem_rec_rg_", .x, ".rds"))
+# )) %>% set_names(taxa_names)
+# names(sem_fits_simp_rg)
 
 # =============================================================
 # Distribution-specific variance terms (each returns a PER-DRAW
@@ -341,8 +341,8 @@ extract_bayes_r2 <- function(fit, taxon_name) {
 all_r2_hs_simp <- map_dfr(names(hs_fits_simp), ~ extract_bayes_r2(hs_fits_simp[[.x]], .x))
 View(all_r2_hs_simp)
 
-all_r2_hs_simp_rg <- map_dfr(names(hs_fits_simp_rg), ~ extract_bayes_r2(hs_fits_simp_rg[[.x]], .x))
-View(all_r2_hs_simp_rg)
+# all_r2_hs_simp_rg <- map_dfr(names(hs_fits_simp_rg), ~ extract_bayes_r2(hs_fits_simp_rg[[.x]], .x))
+# View(all_r2_hs_simp_rg)
 
 all_std_effects_sem_simp <- map_dfr(names(sem_fits_simp), function(taxon) {
   fit <- sem_fits_simp[[taxon]]

@@ -18,6 +18,7 @@
 #    (one row per plot; n = 45 recovery plots)
 # -------------------------------------------------------------
 plot_data <- read.csv(here("Data", "Processed", "pca_indexes_rec.csv"))
+og_data <- read.csv(here("Data", "Processed", "pca_indexes_rec_og_proj.csv"))
 # plot_data <- data_rec$frogs %>% distinct(R_RegTime, MeanIndex1, DeltaIndex1)  # example fallback
 
 # -------------------------------------------------------------
@@ -79,6 +80,7 @@ theme_pub <- function(base_size = 11) {
     )
 }
 
+og_col <- "#5e655a" 
 point_col <- "black"
 line_col  <- "grey50"   # swap for your figure's H1 colour if matching Fig. 1/3
 
@@ -97,6 +99,9 @@ var_labels <- c(
   std_delta_vvh = "VVH", std_delta_scl = "SCL", std_delta_cnh = "CNH"
 )
 
+pca_mean_rec <- readRDS("Data/Processed/pca_outputs_rec.rds")[[1]]
+pca_delta_rec <- readRDS("Data/Processed/pca_outputs_rec.rds")[[2]]
+
 mean_loadings_rec <- readRDS("Data/Processed/pca_outputs_rec.rds")[[3]]
 mean_loadings_rec  <- mean_loadings_rec  %>% mutate(label = dplyr::recode(variable, !!!var_labels))
 delta_loadings_rec <- readRDS("Data/Processed/pca_outputs_rec.rds")[[4]]
@@ -105,8 +110,10 @@ delta_loadings_rec <- delta_loadings_rec %>% mutate(label = dplyr::recode(variab
 p_pca_mean <- ggplot() +
   # geom_hline(yintercept = 0, colour = "black", linewidth = 0.4) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey80", linewidth = 0.4) +
-  geom_point(data = mean_index_rec, aes(x = Rec_MeanIndex1, y = 0),
+  geom_point(data = plot_data, aes(x = Rec_MeanIndex1, y = 0),
              colour = point_col, size = 1.8, alpha = 0.75, shape = 16) +
+  geom_point(data = og_data, aes(x = Rec_MeanIndex1, y = 0),
+             colour = og_col, size = 1.8, alpha = 0.75, shape = 17) +
   geom_segment(data = mean_loadings_rec,
                aes(x = 0, xend = Rec_MeanIndex1 * 2,
                    y = seq(0.05, 0.20, length.out = nrow(mean_loadings_rec)),
@@ -118,17 +125,20 @@ p_pca_mean <- ggplot() +
                 label = label),
             colour = "black", size = 3) +
   scale_y_continuous(limits = c(-0.1, 0.3)) +
-  labs(x = paste0("Mean structure (PC1, ", round(pca_mean_rec$Vaccounted[2,1] * 100, 1), "%)"),
+  labs(x = paste0("Amount of structure (PC1, ", round(pca_mean_rec$Vaccounted[2,1] * 100, 1), "%)"),
        y = NULL, title = "A)") +
   theme_pub() +
   theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
         axis.line.y = element_blank())
+p_pca_mean
 
 p_pca_delta <- ggplot() +
   # geom_hline(yintercept = 0, colour = "black", linewidth = 0.4) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50", linewidth = 0.4) +
-  geom_point(data = delta_index_rec, aes(x = Rec_DeltaIndex1, y = 0),
+  geom_point(data = plot_data, aes(x = Rec_DeltaIndex1, y = 0),
              colour = point_col, size = 1.8, alpha = 0.75, shape = 16) +
+  geom_point(data = og_data, aes(x = Rec_DeltaIndex1, y = 0),
+             colour = og_col, size = 1.8, alpha = 0.75, shape = 17) +
   geom_segment(data = delta_loadings_rec,
                aes(x = 0, xend = Rec_DeltaIndex1 * 3,
                    y = seq(0.05, 0.20, length.out = nrow(delta_loadings_rec)),
@@ -145,10 +155,13 @@ p_pca_delta <- ggplot() +
   theme_pub() +
   theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
         axis.line.y = element_blank())
+p_pca_delta
 
 # -------------------------------------------------------------
 # 5. Panel C — Mean forest structure ~ recovery time
 # -------------------------------------------------------------
+
+og_x_position <- max(plot_data$R_RegTime) + 2
 
 p_mean <- ggplot() +
   geom_ribbon(data = mean_epred, aes(x = R_RegTime, ymin = lower, ymax = upper),
@@ -157,9 +170,13 @@ p_mean <- ggplot() +
             colour = line_col, linewidth = 0.8) +
   geom_point(data = plot_data, aes(x = R_RegTime, y = Rec_MeanIndex1),
              colour = point_col, size = 1.8, alpha = 0.75, shape = 16) +
+  geom_point(data = og_data,
+             aes(x = og_x_position, y = Rec_MeanIndex1),
+             colour = og_col, size = 1.8, alpha = 0.75, shape = 17) +
   scale_x_continuous(breaks = age_breaks_thinned$R_RegTime, labels = age_breaks_thinned$RegTime) +
-  labs(x = "Recovery time (years)", y = "Mean structure", title = "C)") +
+  labs(x = "Recovery time (years)", y = "Amount of structure", title = "C)") +
   theme_pub()
+p_mean
 
 # -------------------------------------------------------------
 # 6. Panel D — Structural heterogeneity ~ recovery time
@@ -174,9 +191,13 @@ p_delta <- ggplot() +
             colour = line_col, linewidth = 0.8, linetype = "dashed") +
   geom_point(data = plot_data, aes(x = R_RegTime, y = Rec_DeltaIndex1),
              colour = point_col, size = 1.8, alpha = 0.75, shape = 16) +
+  geom_point(data = og_data,
+             aes(x = og_x_position, y = Rec_DeltaIndex1),
+             colour = og_col, size = 1.8, alpha = 0.75, shape = 17) +
   scale_x_continuous(breaks = age_breaks_thinned$R_RegTime, labels = age_breaks_thinned$RegTime) +
   labs(x = "Recovery time (years)", y = "Structural heterogeneity", title = "D)") +
   theme_pub()
+p_delta
 
 # -------------------------------------------------------------
 # 7. Combine and export

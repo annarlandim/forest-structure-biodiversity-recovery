@@ -167,7 +167,11 @@ bf_abund_bees <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta
                     family = negbinomial())
 bf_rich_bees  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) +
                       scale(abundance),
-                    family = poisson())
+                    family = negbinomial())  # corrected 2026-08-20: LOO-only decision (ratio 1.98,
+                    # non-decisive) mechanically kept poisson, but pp_check calibration audit found
+                    # this severely miscalibrated (pct_rank 0.9905, variance under-predicted); NB
+                    # confirmed well-calibrated (pct_rank 0.24) via family-swap counterfactual --
+                    # see Output/Rarefied/STATUS_TABLE.md "Side investigations" for full diagnostic
 fit_sem_bees <- checkpoint(ckpt_path("S1", "bees"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_bees + bf_rich_bees + set_rescor(FALSE),
@@ -224,7 +228,12 @@ rm(fit_sem_frogs); gc()
 
 ## ll_art -- NB / NB, linear mediator (n = 22, thin, UNTESTED mediator) --
 bf_abund_llart <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh),
-                     family = poisson())  # corrected via Step 2b gap-fill: non-decisive, keep simpler
+                     family = negbinomial())  # re-corrected 2026-08-20: the Step 2b "poisson,
+                     # non-decisive keep simpler" call was itself wrong -- pp_check calibration
+                     # audit found poisson severely miscalibrated here (pct_rank 1.0000, variance
+                     # drastically under-predicted, confirmed on 2 independent refits); NB
+                     # confirmed well-calibrated (pct_rank 0.284) via family-swap counterfactual.
+                     # Same root cause as bees: mechanical LOO-only decision, no calibration check.
 bf_rich_llart  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) +
                        scale(abundance),
                      family = negbinomial())
@@ -267,12 +276,16 @@ fit_sem_fbirds <- checkpoint(ckpt_path("S1", "fbirds"), {
 stage1_diag$fbirds <- diagnose(fit_sem_fbirds, "fbirds")
 rm(fit_sem_fbirds); gc()
 
-## g_birds -- ZI-NB / ZI-Poisson, linear mediator (UNTESTED mediator) ----
+## g_birds -- ZI-NB / ZI-Poisson, QUADRATIC log mediator (corrected 2026-08-20,
+## matches main pipeline's settled form; was the untested linear placeholder) --
 bf_abund_gbirds <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh),
                       family = zero_inflated_negbinomial())
 bf_rich_gbirds  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) +
-                        scale(abundance),
-                      family = zero_inflated_poisson())
+                        scale(log(abundance + 1)) + I(scale(log(abundance + 1))^2),
+                      family = zero_inflated_poisson())  # corrected 2026-08-20: was the
+                      # linear-mediator placeholder (never tested for VVH); matches the main
+                      # pipeline's settled quadratic log(abundance+1) mediator (05B, decisive,
+                      # ratio 3.72) -- see Output/Rarefied/STATUS_TABLE.md
 fit_sem_gbirds <- checkpoint(ckpt_path("S1", "gbirds"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_gbirds + bf_rich_gbirds + set_rescor(FALSE),

@@ -61,15 +61,15 @@ sem_fits <- map(taxa_names, ~ readRDS(
 )) %>% set_names(taxa_names)
 names(hs_fits)
 
-hs_fits_rg <- map(taxa_names, ~ readRDS(
-  here("Output", "Models", "Full models raw rich - REC - RegTime", paste0("fit_sem_hs_rg_rec_", .x, ".rds"))
-)) %>% set_names(taxa_names)
-names(hs_fits_rg)
-
-sem_fits_rg <- map(taxa_names, ~ readRDS(
-  here("Output", "Models", "Full models raw rich - REC - RegTime", paste0("fit_sem_rec_rg_", .x, ".rds"))
-)) %>% set_names(taxa_names)
-names(sem_fits_rg)
+# hs_fits_rg <- map(taxa_names, ~ readRDS(
+#   here("Output", "Models", "Full models raw rich - REC - RegTime", paste0("fit_sem_hs_rg_rec_", .x, ".rds"))
+# )) %>% set_names(taxa_names)
+# names(hs_fits_rg)
+# 
+# sem_fits_rg <- map(taxa_names, ~ readRDS(
+#   here("Output", "Models", "Full models raw rich - REC - RegTime", paste0("fit_sem_rec_rg_", .x, ".rds"))
+# )) %>% set_names(taxa_names)
+# names(sem_fits_rg)
 
 # =============================================================
 # Distribution-specific variance terms (each returns a PER-DRAW

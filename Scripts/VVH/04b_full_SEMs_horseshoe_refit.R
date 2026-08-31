@@ -21,6 +21,23 @@
 ## Old checkpoints were archived (not deleted): *_adaptdelta08_superseded
 ## for adapt_delta-only reruns, *_wrongfamily_superseded where family
 ## also changed.
+##
+## ADDENDUM 2026-08-20 -- calibration audit (pp_check pct_rank, not just
+## LOO ratio) found THREE of the family/mediator decisions above were
+## themselves wrong despite passing this pipeline's mechanical
+## "LOO-decisive-or-keep-simpler" rule (which never checked calibration):
+##   - bees: poisson (listed as "never in question" above) was severely
+##     miscalibrated (pct_rank 0.99, variance under-predicted) -> negbinomial
+##   - ll_art abundance: the Step 2b "poisson, non-decisive" call above was
+##     ALSO miscalibrated (pct_rank 1.00) -> reverted to negbinomial
+##   - g_birds: mediator was still the untested linear placeholder -> now
+##     quadratic log(abundance+1), matching the main pipeline's settled form
+## sdlngs richness (poisson, same Step 2b batch) was checked and is fine,
+## not changed. noc_insc (both equations severely miscalibrated under NB)
+## was checked too: neither poisson nor NB fixes it (both fail, in opposite
+## directions) -- documented as a genuine data limitation, not a bug, same
+## conclusion the main pipeline already reached for this taxon.
+## Full diagnostics: Output/Rarefied/STATUS_TABLE.md "Side investigations".
 #############################################################
 
 library(here)
@@ -102,7 +119,7 @@ stage2_refit_diag$ants <- diagnose(fit, "ants"); rm(fit); gc()
 
 ## bees --------------------------------------------------------------------
 bf_abund_bees <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh), family = negbinomial())
-bf_rich_bees  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) + scale(abundance), family = poisson())
+bf_rich_bees  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) + scale(abundance), family = negbinomial())  # corrected 2026-08-20, see 03_full_SEMs.R
 fit <- checkpoint(ckpt_path("S2", "bees"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_bees + bf_rich_bees + set_rescor(FALSE),
@@ -146,7 +163,7 @@ stage2_refit_diag$frogs <- diagnose(fit, "frogs"); rm(fit); gc()
 
 ## g_birds -------------------------------------------------------------------
 bf_abund_gbirds <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh), family = zero_inflated_negbinomial())
-bf_rich_gbirds  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) + scale(abundance), family = zero_inflated_poisson())
+bf_rich_gbirds  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) + scale(log(abundance + 1)) + I(scale(log(abundance + 1))^2), family = zero_inflated_poisson())  # corrected 2026-08-20, see 03_full_SEMs.R
 fit <- checkpoint(ckpt_path("S2", "gbirds"), {
   gc()
   brm(bf_mean + bf_delta + bf_abund_gbirds + bf_rich_gbirds + set_rescor(FALSE),
@@ -204,7 +221,7 @@ fit <- checkpoint(ckpt_path("S2", "nocinsc"), {
 stage2_refit_diag$nocinsc <- diagnose(fit, "nocinsc"); rm(fit); gc()
 
 ## ll_art (n = 22) -- CORRECTED: abundance family negbinomial -> poisson --
-bf_abund_llart <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh), family = poisson())
+bf_abund_llart <- bf(abundance ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh), family = negbinomial())  # re-corrected 2026-08-20, see 03_full_SEMs.R (Step 2b's poisson call was itself miscalibrated)
 bf_rich_llart  <- bf(raw_rich ~ scale(R_RegTime) + scale(mean_vvh) + scale(delta_vvh) + scale(abundance), family = negbinomial())
 fit <- checkpoint(ckpt_path("S2", "llart"), {
   gc()

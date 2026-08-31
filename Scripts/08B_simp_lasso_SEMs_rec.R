@@ -49,7 +49,7 @@ bf_delta <- bf(DeltaIndex1 ~ scale(R_RegTime),       family = gaussian())
 bf_abund_ants <- bf(abundance ~ scale(MeanIndex1),
                     family = negbinomial())
 bf_rich_ants  <- bf(raw_rich ~ scale(R_RegTime) + scale(DeltaIndex1) +
-                      scale(abundance),
+                      scale(log(abundance+1)),
                     family = poisson())
 fit_hs_ants <- brm(
   bf_mean + bf_delta + bf_abund_ants + bf_rich_ants + set_rescor(FALSE),
@@ -61,8 +61,8 @@ fit_hs_ants <- brm(
 max(brms::rhat(fit_hs_ants), na.rm = TRUE)
 sum(nuts_params(fit_hs_ants)$Value[nuts_params(fit_hs_ants)$Parameter == "divergent__"])
 
-saveRDS(fit_hs_ants, "Output/Models/Simp models raw rich - REC/fi_simp_hs_rec_ants.rds")
-saveRDS(fixef(fit_hs_ants), "Output/Model selection/fixef_hs_simp_rec_ants.rds")
+# saveRDS(fit_hs_ants, "Output/Models/Simp models raw rich - REC/fit_simp_hs_rec_ants.rds")
+# saveRDS(fixef(fit_hs_ants), "Output/Model selection/fixef_hs_simp_rec_ants.rds")
 
 # ---- bats (NB/Poisson, LOG mediator) --------------------------------------
 bf_abund_bats <- bf(abundance ~ scale(MeanIndex1),
