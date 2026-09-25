@@ -2,12 +2,18 @@
 ## Rarefied-richness robustness rerun -- Step 3, Stage 2: Pooled model,
 ## HORSESHOE PRIORS
 ##
-## Same structure as Stage 1 (04_pooled_SEMs_default.R) -- 12 taxa (trmt,
-## g_birds excluded), two separate single-equation pooled models
-## (abundance: negbinomial + shape~(1|group); richness: skew_normal +
-## sigma~(1|group) + alpha~(1|group)), uncorrelated (||) random slopes,
-## adapt_delta=0.99/max_treedepth=12 as a starting point (Stage 1 needed
-## no escalation from these values, checking again here with horseshoe).
+## Same structure as Stage 1 (04_pooled_SEMs_default.R) -- 11 taxa (trmt,
+## g_birds, and now noc_insc excluded -- see Stage 1's header for the
+## 2026-08-26 noc_insc decision), two separate single-equation pooled
+## models (abundance: negbinomial + shape~(1|group); richness: skew_normal
+## + sigma~(1|group) + alpha~(1|group)), uncorrelated (||) random slopes
+## (formally re-tested in Stage 1 at the new 11-taxon count, not repeated
+## per prior type), adapt_delta=0.99/max_treedepth=12 as a starting point
+## (Stage 1 needed no escalation from these values, checking again here
+## with horseshoe).
+##
+## REFIT (11-taxon set, 2026-08-26): old 12-taxon fits archived as
+## *_12taxa_nocinsc_superseded.rds.
 ##
 ## horseshoe(df=3) on class="b" for the pooled fixed-effect slopes
 ## (RegTime_s, MeanIndex1_s, DeltaIndex1_s[, log_abund_s]) -- no resp=
@@ -57,11 +63,12 @@ data_rec <- Map(function(taxon_df, taxon_name) {
 
 data_rec$noc_insc <- data_rec$noc_insc %>% filter(!is.na(abundance))
 
-excluded_taxa <- c("trmt", "g_birds")
+excluded_taxa <- c("trmt", "g_birds", "noc_insc")
 data_rec <- data_rec[!names(data_rec) %in% excluded_taxa]
 
 cat("=== Taxa included in pooled model ===\n", paste(names(data_rec), collapse=", "), "\n")
-cat("N taxa:", length(data_rec), "(expect 12)\n")
+cat("N taxa:", length(data_rec), "(expect 11, noc_insc now also excluded)\n")
+stopifnot(!"noc_insc" %in% names(data_rec))
 
 data_rec_long <- bind_rows(data_rec)
 
@@ -74,6 +81,10 @@ data_pooled <- data_rec_long %>%
     MeanIndex1_s  = as.numeric(scale(MeanIndex1)),
     DeltaIndex1_s = as.numeric(scale(DeltaIndex1))
   )
+
+cat("=== data_pooled: n_distinct(group) =", dplyr::n_distinct(data_pooled$group),
+    "| nrow =", nrow(data_pooled), "(expect 11 groups, noc_insc excluded) ===\n")
+stopifnot(dplyr::n_distinct(data_pooled$group) == 11, !"noc_insc" %in% unique(data_pooled$group))
 
 # ---- Checkpointing --------------------------------------------------------
 

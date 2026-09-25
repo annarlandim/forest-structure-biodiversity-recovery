@@ -9,7 +9,16 @@
 ##
 ## Simplified spec: abundance ~ mean_vvh_s only (R_RegTime_s, delta_vvh_s
 ## dropped). richness ~ RegTime_s + delta_vvh_s + log_abund_s (mean_vvh_s
-## dropped). All 14 taxa.
+## dropped).
+##
+## REFIT (13-taxon set, 2026-08-26): noc_insc excluded from the pooled
+## stack only (per-taxon fits untouched, all other taxa unaffected) --
+## see 05_pooled_SEMs_default.R's header for the full rationale, including
+## the zero-inflation formal test (run once there, not repeated per
+## simplified/full spec since it's a family-level decision). The
+## correlated-vs-uncorrelated random-slopes check IS re-run below for this
+## simplified formula's own random-effect structure, since it has fewer
+## terms than the full model's and was never assumed to transfer.
 #############################################################
 
 library(here)
@@ -37,6 +46,8 @@ stopifnot(all(exp_data$Plot_ID[is.na(exp_data$delta_vvh) & exp_data$mean_vvh == 
 exp_data <- exp_data %>%
   mutate(delta_vvh = if_else(Plot_ID %in% c("PA54", "PA58"), 0, delta_vvh))
 
+resp_data[["noc_insc"]] <- NULL
+
 data_rec <- Map(function(taxon_df, taxon_name) {
   taxon_df %>%
     rename(Plot_ID = plot) %>%
@@ -48,7 +59,8 @@ data_rec <- Map(function(taxon_df, taxon_name) {
 }, resp_data, names(resp_data))
 
 cat("=== Taxa included in pooled simplified model ===\n", paste(names(data_rec), collapse = ", "), "\n")
-cat("N taxa:", length(data_rec), "(expect 14)\n")
+cat("N taxa:", length(data_rec), "(expect 13, noc_insc excluded)\n")
+stopifnot(!"noc_insc" %in% names(data_rec))
 
 data_rec_long <- bind_rows(data_rec)
 
@@ -61,6 +73,10 @@ data_pooled <- data_rec_long %>%
     mean_vvh_s  = as.numeric(scale(mean_vvh)),
     delta_vvh_s = as.numeric(scale(delta_vvh))
   )
+
+cat("=== data_pooled: n_distinct(group) =", dplyr::n_distinct(data_pooled$group),
+    "| nrow =", nrow(data_pooled), "(expect 13 groups, noc_insc excluded) ===\n")
+stopifnot(dplyr::n_distinct(data_pooled$group) == 13, !"noc_insc" %in% unique(data_pooled$group))
 
 # ---- Checkpointing ---------------------------------------------------------
 
@@ -166,7 +182,7 @@ stage3_summary <- tibble(
   n_max_treedepth = c(n_treedepth, n_treedepth_r)
 )
 cat("\n\n=====================================================\n")
-cat("STEP 4 STAGE 3 COMPLETE (pooled simplified, default priors, 14 taxa):\n")
+cat("STEP 4 STAGE 3 COMPLETE (pooled simplified, default priors, 13 taxa, noc_insc excluded):\n")
 print(as.data.frame(stage3_summary))
 cat("=====================================================\n")
 saveRDS(stage3_summary, file.path(out_dir, "Stage3_convergence_summary.rds"))

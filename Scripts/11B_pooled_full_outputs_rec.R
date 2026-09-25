@@ -84,9 +84,10 @@ resp_data   <- readRDS("Data/Processed/resp_data.RDS")
 exp_data    <- read.csv("Data/Processed/pca_indexes.csv")
 pca_ind_rec <- read.csv("Data/Processed/pca_indexes_rec.csv")
 
-resp_data$noc_insc <- resp_data$noc_insc %>%
-  mutate(across(c(abundance, raw_rich, rr_rich_mn, rr_rich_sd),
-                ~ if_else(plot %in% c("CR09", "PR29"), NA_real_, .))) # Impossible 0s turned into NA
+# not including noc_insc anymore because they have no true abundance:
+
+resp_data[["noc_insc"]] <- NULL
+
 global_rank <- exp_data %>%
   mutate(RegTime = if_else(RegTime == 55, 120, RegTime)) %>%
   distinct(Plot_ID, RegTime) %>%
@@ -105,8 +106,6 @@ data_rec <- Map(function(taxon_df, taxon_name) {
               by = "Plot_ID") %>%
     filter(!is.na(MeanIndex1))
 }, resp_data, names(resp_data))
-
-data_rec$noc_insc <- data_rec$noc_insc %>% filter(!is.na(abundance))
 
 data_pooled <- bind_rows(data_rec) %>%
   group_by(group) %>%

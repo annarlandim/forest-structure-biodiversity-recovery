@@ -31,7 +31,10 @@ pkgs <- c(
   "posterior",
   "tidybayes",
   "patchwork",
-  "svglite"
+  "svglite",
+  "bayestestR",
+  "flextable",
+  "officer"
   )
 
 # missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]

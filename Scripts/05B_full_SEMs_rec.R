@@ -47,9 +47,7 @@ resp_data   <- readRDS("Data/Processed/resp_data.RDS")
 exp_data    <- read.csv("Data/Processed/pca_indexes.csv")
 pca_ind_rec <- read.csv("Data/Processed/pca_indexes_rec.csv")
 
-resp_data$noc_insc <- resp_data$noc_insc %>%
-  mutate(across(c(abundance, raw_rich, rr_rich_mn, rr_rich_sd),
-                ~ if_else(plot %in% c("CR09", "PR29"), NA_real_, .))) # Impossible 0s turned into NA
+resp_data[["noc_insc"]] <- NULL
 
 global_rank <- exp_data %>%
   mutate(RegTime = if_else(RegTime == 55, 120, RegTime)) %>%
@@ -70,7 +68,6 @@ data_rec <- Map(function(taxon_df, taxon_name) {
     filter(!is.na(MeanIndex1))
 }, resp_data, names(resp_data))
 
-data_rec$noc_insc <- data_rec$noc_insc %>% filter(!is.na(abundance))
 
 str(data_rec)
 
@@ -258,21 +255,6 @@ fit_sem_sdlngs <- brm(bf_mean + bf_delta + bf_abund_sdlngs + bf_rich_sdlngs + se
                       save_pars = save_pars(all = TRUE))
 max(rhat(fit_sem_sdlngs), na.rm = TRUE)
 sum(nuts_params(fit_sem_sdlngs)$Value[nuts_params(fit_sem_sdlngs)$Parameter == "divergent__"])
-
-## noc_insc — NB / NB, linear mediator ---------------------------------
-bf_abund_nocinsc <- bf(abundance ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1),
-                       family = negbinomial())
-bf_rich_nocinsc  <- bf(raw_rich ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1) +
-                         scale(log(abundance + 1)),
-                       family = negbinomial())
-fit_sem_nocinsc <- brm(bf_mean + bf_delta + bf_abund_nocinsc + bf_rich_nocinsc + set_rescor(FALSE),
-                       data = data_rec$noc_insc, cores = 4, chains = 4,
-                       save_pars = save_pars(all = TRUE))
-max(rhat(fit_sem_nocinsc), na.rm = TRUE)
-sum(nuts_params(fit_sem_nocinsc)$Value[nuts_params(fit_sem_nocinsc)$Parameter == "divergent__"])
-
-saveRDS(fit_sem_nocinsc, "Output/Models/Full models raw rich - REC/fit_sem_rec_nocinsc.rds")
-saveRDS(fixef(fit_sem_nocinsc), "Output/Model selection/fixef_default_rec_nocinsc.rds")
 
 ## trmt — ZI-NB / ZI-Poisson, LOG mediator --------
 bf_abund_trmt <- bf(abundance ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1),

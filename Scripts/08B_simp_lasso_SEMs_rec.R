@@ -10,9 +10,7 @@ resp_data   <- readRDS("Data/Processed/resp_data.RDS")
 exp_data    <- read.csv("Data/Processed/pca_indexes.csv")
 pca_ind_rec <- read.csv("Data/Processed/pca_indexes_rec.csv")
 
-resp_data$noc_insc <- resp_data$noc_insc %>%
-  mutate(across(c(abundance, raw_rich, rr_rich_mn, rr_rich_sd),
-                ~ if_else(plot %in% c("CR09", "PR29"), NA_real_, .))) # Impossible 0s turned into NA
+resp_data[["noc_insc"]] <- NULL
 
 global_rank <- exp_data %>%
   mutate(RegTime = if_else(RegTime == 55, 120, RegTime)) %>%
@@ -32,8 +30,6 @@ data_rec <- Map(function(taxon_df, taxon_name) {
               by = "Plot_ID") %>%
     filter(!is.na(MeanIndex1))
 }, resp_data, names(resp_data))
-
-data_rec$noc_insc <- data_rec$noc_insc %>% filter(!is.na(abundance))
 
 hs_prior_biv <- c(
   prior(horseshoe(df = 3), class = "b", resp = "abundance"),
@@ -261,25 +257,6 @@ fit_hs_sdlngs <- brm(
 )
 max(brms::rhat(fit_hs_sdlngs), na.rm = TRUE)
 sum(nuts_params(fit_hs_sdlngs)$Value[nuts_params(fit_hs_sdlngs)$Parameter == "divergent__"])
-
-# ---- noc_insc (NB/NB, linear mediator) -----------------------------------
-bf_abund_nocinsc <- bf(abundance ~ scale(MeanIndex1),
-                       family = negbinomial())
-bf_rich_nocinsc  <- bf(raw_rich ~ scale(R_RegTime) + scale(DeltaIndex1) +
-                         scale(log(abundance + 1)),
-                       family = negbinomial())
-fit_hs_nocinsc <- brm(
-  bf_mean + bf_delta + bf_abund_nocinsc + bf_rich_nocinsc + set_rescor(FALSE),
-  data = data_rec$noc_insc, prior = hs_prior_biv,
-  cores = 4, chains = 4,
-  control = list(adapt_delta = 0.99, max_treedepth = 12),
-  save_pars = save_pars(all = TRUE)
-)
-max(brms::rhat(fit_hs_nocinsc), na.rm = TRUE)
-sum(nuts_params(fit_hs_nocinsc)$Value[nuts_params(fit_hs_nocinsc)$Parameter == "divergent__"])
-
-saveRDS(fit_hs_nocinsc, "Output/Models/Simp models raw rich - REC/fit_simp_hs_rec_nocinsc.rds")
-saveRDS(fixef(fit_hs_nocinsc), "Output/Model selection/fixef_hs_simp_rec_nocinsc.rds")
 
 ## trmt — ZI-NB / ZI-Poisson, LOG mediator --------
 bf_abund_trmt <- bf(abundance ~ scale(MeanIndex1),

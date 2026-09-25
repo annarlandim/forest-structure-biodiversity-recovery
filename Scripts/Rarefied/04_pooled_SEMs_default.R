@@ -2,11 +2,33 @@
 ## Rarefied-richness robustness rerun -- Step 3, Stage 1: Pooled model,
 ## DEFAULT PRIORS
 ##
-## Pools abundance + richness across the 12 included taxa (trmt and
-## g_birds excluded -- see Output/Rarefied/STATUS_TABLE.md "Review
-## decisions": rarefied richness collapses both to a near-binary quantity
-## that no tested continuous family can represent, confirmed via a
-## decisive posterior-predictive check for each).
+## Pools abundance + richness across 11 included taxa (trmt and g_birds
+## excluded -- see Output/Rarefied/STATUS_TABLE.md "Review decisions":
+## rarefied richness collapses both to a near-binary quantity that no
+## tested continuous family can represent, confirmed via a decisive
+## posterior-predictive check for each; ALSO noc_insc, per a separate,
+## later user decision below).
+##
+## REFIT (11-taxon set, 2026-08-26): noc_insc is now EXCLUDED from the
+## pooled (taxon-stacked) models only -- per-taxon SEMs for noc_insc are
+## unaffected, unchanged, not refit. Applies identically to VVH's pooled
+## models (see Scripts/VVH/05_pooled_SEMs_default.R's header for the same
+## decision and its full rationale there). Old 12-taxon pooled checkpoints
+## archived as *_12taxa_nocinsc_superseded.rds.
+##
+## Random slopes: previously "uncorrelated (||), carried over from VVH/
+## PCA precedent" WITHOUT an independent test on this pipeline's own data
+## -- never actually checked for Rarefied's predictor set before. Formally
+## tested below for the first time, at the new 11-taxon count (same
+## methodology as VVH's 05_pooled_SEMs_default.R sanity check).
+##
+## Zero-inflation: does NOT apply to this pipeline's pooled models --
+## abundance is uniformly negbinomial (no ZI taxa remain in the 11-taxon
+## set; g_birds/trmt, the only ZI-abundance taxa, are already excluded for
+## the richness-representability reason above) and richness is continuous
+## (skew_normal/gaussian, no zero-inflated-continuous concept applies).
+## Noting this explicitly per instruction to check and report rather than
+## silently skip, not because a test was run and found non-applicable.
 ##
 ## MeanIndex1/DeltaIndex1 are plot-level, not taxon-varying -- matching
 ## the VVH and PCA-based pipelines' precedent exactly, they are NOT part
@@ -40,14 +62,13 @@
 ## the fallback is to drop alpha ~ (1|group) and use one shared alpha.
 ##
 ## Mediator: log(abundance+1), scaled PER TAXON GROUP, applied uniformly
-## across all 12 taxa in the pooled model even though per-taxon SEMs used
+## across all 11 taxa in the pooled model even though per-taxon SEMs used
 ## a mix of log/linear (ants, bees, sbtl were linear) -- matches VVH/PCA
 ## precedent: a pooled model needs one shared transformed predictor for
 ## the random slope to be comparable across groups.
 ##
-## Random slopes: UNCORRELATED (||) across taxa, per the task's explicit
-## instruction (carried over from VVH/PCA precedent, non-identifiable if
-## correlated at this group count).
+## Random slopes: UNCORRELATED (||) across taxa -- see the new formal
+## test above (was previously just carried over from VVH/PCA precedent).
 ##
 ## Sampler settings (adapt_delta=0.99, max_treedepth=12) are STARTING
 ## POINTS per the task, not assumed sufficient -- checking diagnostics
@@ -66,7 +87,7 @@ rstan::rstan_options(auto_write = TRUE)
 options(mc.cores = 4)
 
 # ---- DATA (identical construction to Steps 1-2, all 14 taxa loaded then
-# trmt/g_birds dropped for the pooled stack) ---------------------------------
+# trmt/g_birds/noc_insc dropped for the pooled stack) ------------------------
 
 resp_data   <- readRDS(here("Data/Processed/resp_data.RDS"))
 exp_data    <- read.csv(here("Data/Processed/pca_indexes.csv"))
@@ -97,11 +118,15 @@ data_rec <- Map(function(taxon_df, taxon_name) {
 
 data_rec$noc_insc <- data_rec$noc_insc %>% filter(!is.na(abundance))
 
-excluded_taxa <- c("trmt", "g_birds")
+# trmt/g_birds excluded per the richness-representability finding (Step 1
+# review); noc_insc excluded per the separate 2026-08-26 user decision --
+# dropped from data_rec BEFORE the stack, not just excluded downstream.
+excluded_taxa <- c("trmt", "g_birds", "noc_insc")
 data_rec <- data_rec[!names(data_rec) %in% excluded_taxa]
 
 cat("=== Taxa included in pooled model ===\n", paste(names(data_rec), collapse=", "), "\n")
-cat("N taxa:", length(data_rec), "(expect 12)\n")
+cat("N taxa:", length(data_rec), "(expect 11, noc_insc now also excluded)\n")
+stopifnot(!"noc_insc" %in% names(data_rec))
 
 data_rec_long <- bind_rows(data_rec)
 
@@ -115,7 +140,12 @@ data_pooled <- data_rec_long %>%
     DeltaIndex1_s = as.numeric(scale(DeltaIndex1))
   )
 
-cat("=== N rows pooled (12 taxa) ===\n", nrow(data_pooled), "\n")
+# Explicit record of exactly what changed (user's item 2): group count and
+# row count, verified directly on the final data_pooled frame.
+cat("=== data_pooled: n_distinct(group) =", dplyr::n_distinct(data_pooled$group),
+    "| nrow =", nrow(data_pooled), "(expect 11 groups, noc_insc excluded) ===\n")
+stopifnot(dplyr::n_distinct(data_pooled$group) == 11, !"noc_insc" %in% unique(data_pooled$group))
+
 cat("=== per-group log_abund_s sanity check (mean~0, sd~1 within group) ===\n")
 print(as.data.frame(data_pooled %>% group_by(group) %>%
                        summarise(mean_la = mean(log_abund_s), sd_la = sd(log_abund_s))))
@@ -137,6 +167,39 @@ checkpoint <- function(path, expr) {
   saveRDS(result, path)
   result
 }
+
+#############################################################
+## NEW CHECK -- correlated vs uncorrelated random slopes (item 4). Never
+## formally tested for this pipeline before (the `||` choice was carried
+## over from VVH/PCA precedent without an independent check on Rarefied's
+## own predictor set). Tested here on the richness equation (most random-
+## slope terms: RegTime_s, MeanIndex1_s, DeltaIndex1_s, log_abund_s),
+## same skew_normal family and cheap short-chain approach as VVH's
+## analogous sanity check (05_pooled_SEMs_default.R).
+#############################################################
+
+fit_cor_test <- checkpoint(ckpt_path("S3", "cortest"), {
+  gc()
+  brm(
+    bf(rr_rich_mn ~ RegTime_s + MeanIndex1_s + DeltaIndex1_s + log_abund_s +
+         (1 + RegTime_s + MeanIndex1_s + DeltaIndex1_s + log_abund_s | group),
+       sigma ~ (1 | group),
+       alpha ~ (1 | group),
+       family = skew_normal()),
+    data = data_pooled,
+    cores = 4, chains = 4, iter = 1000, warmup = 500,
+    control = list(adapt_delta = 0.9)
+  )
+})
+
+cat("\n=== Correlated-slopes sanity check (richness, 11-taxon) ===\n")
+cat("Rhat max:", max(brms::rhat(fit_cor_test), na.rm = TRUE), "\n")
+cat("Divergences:", sum(nuts_params(fit_cor_test)$Value[nuts_params(fit_cor_test)$Parameter == "divergent__"]), "\n")
+cor_summary <- summary(fit_cor_test)$random$group
+cat("Random-effect correlation CIs (span close to +-1 => non-identifiable, confirms `||`):\n")
+print(cor_summary)
+saveRDS(cor_summary, file.path(out_dir, "Stage1_cortest_summary.rds"))
+rm(fit_cor_test); gc()
 
 #############################################################
 ## POOLED ABUNDANCE MODEL, default priors

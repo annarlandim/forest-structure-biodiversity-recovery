@@ -7,6 +7,8 @@ str(resp_data)
 exp_data <- read.csv("Data/Processed/pca_indexes.csv")
 str(exp_data)
 
+resp_data[["noc_insc"]] <- NULL
+
 global_rank <- exp_data %>%
   mutate(RegTime = if_else(RegTime == 55, 120, RegTime)) %>%
   distinct(Plot_ID, RegTime) %>%
@@ -26,12 +28,35 @@ data_rec <- Map(function(taxon_df, taxon_name) {
     filter(!is.na(MeanIndex1))
 }, resp_data, names(resp_data))
 
+data_all <- Map(function(taxon_df, taxon_name) {
+  taxon_df %>%
+    rename(Plot_ID = plot) %>%
+    left_join(exp_data, by = "Plot_ID") %>%
+    select(Plot_ID, Treatment2, RegTime,
+           MeanIndex1, DeltaIndex1,
+           abundance, raw_rich, rr_rich_mn, rr_rich_sd) %>%
+    filter(!Plot_ID %in% c("PR35", "CR15")) %>%
+    mutate(group = taxon_name) %>%
+    left_join(global_rank %>% select(Plot_ID, R_RegTime = R_RegTime_global),
+              by = "Plot_ID") %>%
+    filter(!is.na(MeanIndex1))
+}, resp_data, names(resp_data))
+
 nrow(data_rec$sbtl)      # expect ~45, minus 1-2 if PR35/CR15 are recovery plots
 names(data_rec$sbtl)     # should now include R_RegTime
 
 df_sbtl_rec <- data_rec$sbtl 
 df_sbtl_rec$log_abund <- log(df_sbtl_rec$abundance + 1)
 str(data_rec$sbtl)
+
+cor(data_all$sbtl$MeanIndex1, data_all$sbtl$R_RegTime)
+cor(data_rec$sbtl$MeanIndex1, data_rec$sbtl$R_RegTime)
+
+cor(data_all$sbtl$DeltaIndex1, data_all$sbtl$R_RegTime)
+cor(data_rec$sbtl$DeltaIndex1, data_rec$sbtl$R_RegTime)
+
+cor(data_all$sbtl$DeltaIndex1, data_all$sbtl$MeanIndex1)
+cor(data_rec$sbtl$DeltaIndex1, data_rec$sbtl$MeanIndex1)
 
 # ---- Abundance equation VIF ----
 m_abund_vif <- lm(abundance ~ scale(R_RegTime) + scale(MeanIndex1) + scale(DeltaIndex1),

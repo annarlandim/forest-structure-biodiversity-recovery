@@ -13,13 +13,15 @@ library(brms)
 ckpt_dir <- here("Output/OldGrowth/Step1_results/checkpoints")
 out_dir  <- here("Output/OldGrowth/Step2_results")
 
-taxa_in <- c("ants", "bats", "bees", "dbtl", "sbtl", "f_birds", "g_mmls", "moths", "noc_insc")
-rich_mediator_log <- c("g_mmls", "moths", "noc_insc")
+taxa_in <- c("ants", "bats", "bees", "dbtl", "sbtl", "f_birds", "g_mmls", "moths")
+# noc_insc excluded 2026-09-07 -- see Scripts/OldGrowth/01_family_form_calibration.R
+rich_mediator_log <- c("g_mmls", "moths")
 rich_family <- c(ants = "poisson", bats = "poisson", bees = "poisson",
                    dbtl = "poisson", sbtl = "poisson", f_birds = "poisson",
-                   g_mmls = "poisson", moths = "poisson", noc_insc = "negbinomial")
+                   g_mmls = "poisson", moths = "poisson")
 
 abund_ckpt <- setNames(paste0("abund_", taxa_in, "_negbinomial.rds"), taxa_in)
+abund_ckpt["moths"] <- "abund_moths_negbinomial_regprior.rds"  # see 01_family_form_calibration.R
 rich_ckpt <- setNames(
   ifelse(taxa_in %in% rich_mediator_log,
          paste0("rich_", taxa_in, "_logmediator.rds"),
@@ -41,7 +43,7 @@ r2_rich  <- map_dfr(taxa_in, ~ extract_r2(rich_fits[[.x]],  .x, "richness"))
 
 all_r2 <- bind_rows(r2_abund, r2_rich) %>% arrange(match(taxon, taxa_in), equation)
 
-cat("=== Old-growth Bayesian R^2, all 9 taxa, both equations ===\n")
+cat("=== Old-growth Bayesian R^2, all", length(taxa_in), "taxa, both equations ===\n")
 print(as.data.frame(all_r2), digits = 3)
 
 write.csv(all_r2, file.path(out_dir, "bayes_r2.csv"), row.names = FALSE)

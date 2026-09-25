@@ -1,9 +1,14 @@
 #############################################################
 ## VVH pipeline -- Step 3, Stage 4: Pooled model, HORSESHOE PRIORS
 ##
-## REFIT (full 14-taxon set): ants + trmt now included, matching Stage 3.
-## Prior 12-taxon (ants-excluded) fits archived as
-## *_12taxa_noants_superseded.rds, refit clean per instruction.
+## REFIT (13-taxon set, 2026-08-26): noc_insc excluded from the pooled
+## stack only (per-taxon fits untouched) -- see 05_pooled_SEMs_default.R's
+## header for the full rationale. Old 14-taxon fits archived as
+## *_14taxa_nocinsc_superseded.rds.
+##
+## Prior history: ants + trmt were added earlier, matching Stage 3. The
+## still-earlier 12-taxon (ants-excluded) fits are archived as
+## *_12taxa_noants_superseded.rds.
 ##
 ## Same structure as Stage 3 (05_pooled_SEMs_default.R), confirmed via
 ## direct fit-object inspection: two separate single-equation pooled
@@ -11,8 +16,8 @@
 ## given predictors, not jointly-modeled responses (avoids
 ## pseudo-replication on the plot-level equations). shape ~ (1|group),
 ## uncorrelated (||) random slopes, adapt_delta=0.99/max_treedepth=12
-## as a starting point (Stage 3 needed no escalation from these values
-## on the 12-taxon set; checking again here for 14 taxa + horseshoe).
+## as a starting point (Stage 3 needed no escalation from these values;
+## checking again here for 13 taxa + horseshoe).
 ##
 ## horseshoe(df=3) on class="b" for the pooled fixed-effect slopes
 ## (RegTime_s, mean_vvh_s, delta_vvh_s[, log_abund_s]).
@@ -43,7 +48,14 @@ stopifnot(all(exp_data$Plot_ID[is.na(exp_data$delta_vvh) & exp_data$mean_vvh == 
 exp_data <- exp_data %>%
   mutate(delta_vvh = if_else(Plot_ID %in% c("PA54", "PA58"), 0, delta_vvh))
 
-# Full 14-taxon set -- ants and trmt both included now (see header note)
+# 13-taxon set -- noc_insc EXCLUDED from the pooled stack (2026-08-26 user
+# decision, applies identically to VVH and Rarefied; per-taxon noc_insc
+# fits are untouched). Dropped from resp_data before Map(), not just
+# excluded from interpretation downstream. See 05_pooled_SEMs_default.R's
+# header for the full rationale and the cor_test/zero-inflation rechecks
+# (not repeated per prior type -- run once, in the default-prior script).
+resp_data[["noc_insc"]] <- NULL
+
 data_rec <- Map(function(taxon_df, taxon_name) {
   taxon_df %>%
     rename(Plot_ID = plot) %>%
@@ -55,7 +67,8 @@ data_rec <- Map(function(taxon_df, taxon_name) {
 }, resp_data, names(resp_data))
 
 cat("=== Taxa included in pooled model ===\n", paste(names(data_rec), collapse=", "), "\n")
-cat("N taxa:", length(data_rec), "(expect 14)\n")
+cat("N taxa:", length(data_rec), "(expect 13, noc_insc excluded)\n")
+stopifnot(!"noc_insc" %in% names(data_rec))
 
 data_rec_long <- bind_rows(data_rec)
 
@@ -68,6 +81,10 @@ data_pooled <- data_rec_long %>%
     mean_vvh_s  = as.numeric(scale(mean_vvh)),
     delta_vvh_s = as.numeric(scale(delta_vvh))
   )
+
+cat("=== data_pooled: n_distinct(group) =", dplyr::n_distinct(data_pooled$group),
+    "| nrow =", nrow(data_pooled), "(expect 13 groups, noc_insc excluded) ===\n")
+stopifnot(dplyr::n_distinct(data_pooled$group) == 13, !"noc_insc" %in% unique(data_pooled$group))
 
 # ---- Checkpointing --------------------------------------------------------
 

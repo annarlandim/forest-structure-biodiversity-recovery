@@ -3,6 +3,28 @@
 ## Full model
 
 fit_pooled_hs <- readRDS("Output/Models/Full models raw rich - REC/Pooled/fit_pooled_sem_hs_rec.rds")
+summary(fit_pooled_hs)
+variables(fit_pooled_hs)[grepl("^r_", variables(fit_pooled_hs))] |> head(20)  # random-effect terms
+bform <- fit_pooled_hs$formula
+r2_conditional <- bayes_R2(fit_pooled_hs, resp = NULL)  # all responses at once
+r2_conditional
+r2_marginal <- bayes_R2(fit_pooled_hs, resp = NULL, re_formula = NA)
+r2_marginal
+r2_compare <- data.frame(
+  Equation    = rownames(r2_conditional),
+  Conditional = r2_conditional[, "Estimate"],
+  Marginal    = r2_marginal[, "Estimate"]
+)
+r2_compare$Difference <- r2_compare$Conditional - r2_compare$Marginal
+r2_compare
+
+# A large gap for abundance/richness (Conditional >> Marginal) confirms
+# that community identity, not the structural pathways, is doing most
+# of the explanatory work reported by the default R2.
+# The structural equations (mean/delta ~ RegTime) should show little or
+# no gap, since they have no random intercept term to begin with —
+# if they DO show a gap, that's a sign there's a group-level term on
+# those equations you may not have intended.
 
 hs_pooled_full <- read.csv("Output/pooled_std_ef_full_hs_and_dfaut.csv") %>% filter(model == "horseshoe")
 hs_pooled_r2_full <- read.csv("Output/pooled_r2_full_hs_and_dfaut.csv") %>% filter(model == "horseshoe")
@@ -43,7 +65,21 @@ summary(trmt_hs_full)
 ## Simplified model
 
 fit_simp_hs <- readRDS("Output/Models/Simp models raw rich - REC/Pooled/fit_pooled_sem_hs_rec_simp.rds")
-
+summary(fit_simp_hs)
+variables(fit_simp_hs)[grepl("^r_", variables(fit_simp_hs))] |> head(20)  # random-effect terms
+bform <- fit_simp_hs$formula
+r2_conditional <- bayes_R2(fit_simp_hs, resp = NULL)  # all responses at once
+r2_conditional
+r2_marginal <- bayes_R2(fit_simp_hs, resp = NULL, re_formula = NA)
+r2_marginal
+r2_compare <- data.frame(
+  Equation    = rownames(r2_conditional),
+  Conditional = r2_conditional[, "Estimate"],
+  Marginal    = r2_marginal[, "Estimate"]
+)
+r2_compare$Difference <- r2_compare$Conditional - r2_compare$Marginal
+r2_compare
+  
 hs_pooled_simp <- read.csv("Output/pooled_std_ef_simp_hs_and_dfaut.csv") %>% filter(model == "simp_hs")
 hs_pooled_r2_simp <- read.csv("Output/pooled_r2_simp_hs_and_dfaut.csv") %>% filter(model == "simp_hs")
 
@@ -126,6 +162,8 @@ summary(trmt_df_full)
 
 ## Simplified model
 
+fit_pooled_simp_default <- readRDS("Output/Models/Simp models raw rich - REC/Pooled/fit_pooled_sem_default_rec_simp.rds")
+
 df_pooled_simp <- read.csv("Output/pooled_std_ef_simp_hs_and_dfaut.csv") %>% filter(model == "simp_default")
 df_pooled_r2_simp <- read.csv("Output/pooled_r2_simp_hs_and_dfaut.csv") %>% filter(model == "simp_default")
 
@@ -188,6 +226,15 @@ summary(trmt_df_simp)
 ## specification, beyond Carsten's stated preference and the
 ## shrinkage-comparison rationale.
 #############################################################
+
+# ---- model comparison ----
+
+fit_pooled_hs <- add_criterion(fit_pooled_hs, "loo", moment_match = TRUE, reloo = TRUE)
+fit_simp_hs <- add_criterion(fit_simp_hs, "loo", moment_match = TRUE, reloo = TRUE)
+
+loo_compare(fit_pooled_hs, fit_simp_hs)
+loo(fit_pooled_hs)
+loo(fit_simp_hs)
 
 # ---- COEFFICIENT COMPARISON: default-prior vs horseshoe -------------------
 # The actual "does this path survive shrinkage" answer. Convergence
@@ -299,10 +346,6 @@ extract_bayes_r2 <- function(fit, taxon_name) {
 all_r2 <- map_dfr(names(hs_fits), ~ extract_bayes_r2(hs_fits[[.x]], .x))
 all_r2
 
-## --- Other robustness checks ##
-
-vvh_std <- read.csv("Output/VVH/Step5_results/simp_std_effects.csv")
-
 #############################################################
 ## INTERPRETING extract_std_effects() OUTPUT
 ##
@@ -359,4 +402,36 @@ vvh_std <- read.csv("Output/VVH/Step5_results/simp_std_effects.csv")
 ## IRR and must not be reported in the same column/units.
 #############################################################
 
+get_divergences <- function(fit) {
+  np <- nuts_params(fit)
+  n_divergent <- sum(np$Value[np$Parameter == "divergent__"])
+  n_total     <- sum(np$Parameter == "divergent__")
+  data.frame(
+    n_divergent = n_divergent,
+    n_total     = n_total,
+    pct_divergent = round(100 * n_divergent / n_total, 3)
+  )
+}
 
+# Pooled model
+div_pooled <- get_divergences(fit_pooled_hs) %>% mutate(taxon = "Pooled")
+
+# Taxon-specific models, using your naming convention: <taxon>_hs_simp
+taxa <- c("ants", "bats", "bees", "dbtl", "sbtl", "frogs", "fbirds",
+          "gbirds", "gmmls", "llart", "moths", "sdlngs", "trmt")
+
+div_taxa <- map_dfr(taxa, function(tx) {
+  fit_name <- paste0(tx, "_hs_simp")
+  if (!exists(fit_name)) {
+    warning(paste("Object not found:", fit_name))
+    return(NULL)
+  }
+  fit <- get(fit_name)
+  get_divergences(fit) %>% mutate(taxon = tx)
+})
+
+divergence_summary <- bind_rows(div_pooled, div_taxa)
+print(divergence_summary)
+
+any(divergence_summary$n_divergent > 0)
+divergence_summary %>% filter(n_divergent > 0)

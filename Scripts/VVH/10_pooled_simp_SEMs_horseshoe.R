@@ -7,6 +7,10 @@
 ## shape ~ (1|group) with exponential(2), uncorrelated (||) random
 ## slopes, adapt_delta=0.99/max_treedepth=12 as a starting point --
 ## checking diagnostics below rather than assuming sufficiency.
+##
+## REFIT (13-taxon set, 2026-08-26): noc_insc excluded from the pooled
+## stack only -- see 05_pooled_SEMs_default.R's header for the full
+## rationale. Old 14-taxon fits archived as *_14taxa_nocinsc_superseded.rds.
 #############################################################
 
 library(here)
@@ -34,6 +38,8 @@ stopifnot(all(exp_data$Plot_ID[is.na(exp_data$delta_vvh) & exp_data$mean_vvh == 
 exp_data <- exp_data %>%
   mutate(delta_vvh = if_else(Plot_ID %in% c("PA54", "PA58"), 0, delta_vvh))
 
+resp_data[["noc_insc"]] <- NULL
+
 data_rec <- Map(function(taxon_df, taxon_name) {
   taxon_df %>%
     rename(Plot_ID = plot) %>%
@@ -44,7 +50,8 @@ data_rec <- Map(function(taxon_df, taxon_name) {
     mutate(group = taxon_name)
 }, resp_data, names(resp_data))
 
-cat("=== Taxa included (expect 14) ===\n", paste(names(data_rec), collapse = ", "), "\n")
+cat("=== Taxa included (expect 13, noc_insc excluded) ===\n", paste(names(data_rec), collapse = ", "), "\n")
+stopifnot(!"noc_insc" %in% names(data_rec))
 
 data_rec_long <- bind_rows(data_rec)
 
@@ -57,6 +64,10 @@ data_pooled <- data_rec_long %>%
     mean_vvh_s  = as.numeric(scale(mean_vvh)),
     delta_vvh_s = as.numeric(scale(delta_vvh))
   )
+
+cat("=== data_pooled: n_distinct(group) =", dplyr::n_distinct(data_pooled$group),
+    "| nrow =", nrow(data_pooled), "(expect 13 groups, noc_insc excluded) ===\n")
+stopifnot(dplyr::n_distinct(data_pooled$group) == 13, !"noc_insc" %in% unique(data_pooled$group))
 
 # ---- Checkpointing --------------------------------------------------------
 
@@ -142,7 +153,7 @@ stage4_summary <- tibble(
   n_max_treedepth = c(n_treedepth_a, n_treedepth_r)
 )
 cat("\n\n=====================================================\n")
-cat("STEP 4 STAGE 4 COMPLETE (pooled simplified, horseshoe priors, 14 taxa):\n")
+cat("STEP 4 STAGE 4 COMPLETE (pooled simplified, horseshoe priors, 13 taxa, noc_insc excluded):\n")
 print(as.data.frame(stage4_summary))
 cat("=====================================================\n")
 saveRDS(stage4_summary, file.path(out_dir, "Stage4_convergence_summary.rds"))

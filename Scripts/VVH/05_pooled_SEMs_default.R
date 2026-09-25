@@ -1,14 +1,21 @@
 #############################################################
 ## VVH pipeline -- Step 3, Stage 3: Pooled model, DEFAULT PRIORS
 ##
-## REFIT (full 14-taxon set): ants is no longer a placeholder (recomputed
-## from dead-wood emergence subset) and trmt is a new 14th taxon -- both
-## now included. The prior 12-taxon (ants-excluded) pooled fits are
-## archived as *_12taxa_noants_superseded.rds, NOT patched -- refit
-## clean from scratch per instruction, since both the taxon-stacked
-## dataframe and the excluded/included set changed.
+## REFIT (13-taxon set, 2026-08-26): noc_insc is now EXCLUDED from the
+## pooled (taxon-stacked) models only -- per-taxon SEMs for noc_insc (and
+## every other taxon) are unaffected, unchanged, not refit. User decision,
+## applies identically to VVH and the Rarefied-richness pipeline. Old
+## 14-taxon pooled checkpoints archived as *_14taxa_nocinsc_superseded.rds
+## (not patched -- refit clean since the taxon-stacked dataframe changed).
 ##
-## Pools abundance + richness across all 14 taxa, as two separate
+## Prior history: ants is no longer a placeholder (recomputed from
+## dead-wood emergence subset) and trmt was added as a 14th taxon -- both
+## already included before this noc_insc exclusion (the still-earlier
+## 12-taxon, ants-excluded fits are archived as *_12taxa_noants_
+## superseded.rds).
+##
+## Pools abundance + richness across 13 taxa (noc_insc excluded), as two
+## separate
 ## single-equation models. VVH-mean/VVH-delta are plot-level, not
 ## taxon-varying, so they are NOT part of the pooled hierarchical model
 ## here -- they enter only as given predictors of abundance/richness, and
@@ -52,14 +59,23 @@
 ##
 ## Mediator: log(abundance+1), scaled PER TAXON GROUP (raw abundance
 ## magnitudes vary hugely by taxon, e.g. noc_insc ~47000 vs g_birds ~2).
-## Applied uniformly across all 14 taxa in the pooled model even though
+## Applied uniformly across all 13 taxa in the pooled model even though
 ## per-taxon Stage 1-2 SEMs used a mix of log/linear -- a pooled model
 ## needs one shared transformed predictor for the random slope to be
 ## comparable across groups. Matches PCA-pipeline precedent.
 ##
 ## Random slopes: UNCORRELATED (||) across taxa -- carried over per the
-## task's explicit instruction (now 14 groups, still non-identifiable if
-## correlated). Sanity check re-run below for the full 14-taxon set.
+## task's explicit instruction (now 13 groups after the noc_insc
+## exclusion, still non-identifiable if correlated). Sanity check RE-RUN
+## below at the new 13-taxon count, not assumed to carry over unchanged.
+##
+## Zero-inflation: previously an ASSUMED simplification, never formally
+## tested in this pipeline (unlike the main PCA-based pipeline's
+## 11B_pooled_full_outputs_rec.R, which tested zi ~ (1|group) via LOO and
+## found it non-decisive, ratio 1.52). Since g_birds and trmt -- both
+## genuinely zero-inflated at the per-taxon level -- remain in this
+## 13-taxon pooled set, this is a live question here, not a formality.
+## Formally tested below for the first time, at the new 13-taxon count.
 ##
 ## Sampler settings (adapt_delta=0.99, max_treedepth=12) are a STARTING
 ## POINT per the task, not assumed sufficient -- checking diagnostics
@@ -91,7 +107,12 @@ stopifnot(all(exp_data$Plot_ID[is.na(exp_data$delta_vvh) & exp_data$mean_vvh == 
 exp_data <- exp_data %>%
   mutate(delta_vvh = if_else(Plot_ID %in% c("PA54", "PA58"), 0, delta_vvh))
 
-# Full 14-taxon set -- ants and trmt both included now (see header note)
+# 13-taxon set -- noc_insc EXCLUDED from the pooled stack (2026-08-26 user
+# decision; per-taxon noc_insc fits elsewhere are untouched). Dropped from
+# resp_data BEFORE the Map() below, so it never enters data_pooled at all
+# -- not just excluded from interpretation downstream.
+resp_data[["noc_insc"]] <- NULL
+
 data_rec <- Map(function(taxon_df, taxon_name) {
   taxon_df %>%
     rename(Plot_ID = plot) %>%
@@ -103,7 +124,8 @@ data_rec <- Map(function(taxon_df, taxon_name) {
 }, resp_data, names(resp_data))
 
 cat("=== Taxa included in pooled model ===\n", paste(names(data_rec), collapse=", "), "\n")
-cat("N taxa:", length(data_rec), "(expect 14)\n")
+cat("N taxa:", length(data_rec), "(expect 13, noc_insc excluded)\n")
+stopifnot(!"noc_insc" %in% names(data_rec))
 
 data_rec_long <- bind_rows(data_rec)
 
@@ -117,7 +139,13 @@ data_pooled <- data_rec_long %>%
     delta_vvh_s = as.numeric(scale(delta_vvh))
   )
 
-cat("=== N rows pooled (12 taxa, ants excluded) ===\n", nrow(data_pooled), "\n")
+# Explicit record of exactly what changed with the noc_insc exclusion
+# (user's item 2): group count and row count, verified directly on the
+# final data_pooled frame, not inferred from the taxa list above.
+cat("=== data_pooled: n_distinct(group) =", dplyr::n_distinct(data_pooled$group),
+    "| nrow =", nrow(data_pooled), "(expect 13 groups, noc_insc excluded) ===\n")
+stopifnot(dplyr::n_distinct(data_pooled$group) == 13, !"noc_insc" %in% unique(data_pooled$group))
+
 cat("=== per-group log_abund_s sanity check (mean~0, sd~1 within group) ===\n")
 print(as.data.frame(data_pooled %>% group_by(group) %>%
                        summarise(mean_la = mean(log_abund_s), sd_la = sd(log_abund_s))))
@@ -165,6 +193,82 @@ cat("Random-effect correlation CIs (span close to +-1 => non-identifiable, confi
 print(cor_summary)
 saveRDS(cor_summary, file.path(out_dir, "Stage3_cortest_summary.rds"))
 rm(fit_cor_test); gc()
+
+#############################################################
+## NEW CHECK -- zero-inflation, formally tested for the first time in
+## this pipeline (item 4). Previously an assumed simplification here; the
+## main pipeline's 11B tested it formally (zi ~ (1|group), non-decisive,
+## ratio 1.52) and that precedent is now applied here too, at the new
+## 13-taxon count, since g_birds and trmt (both genuinely zero-inflated
+## per-taxon) remain in this pooled set. Moderate iteration count
+## (2000/1000) -- a decisiveness check, not a final-numbers fit.
+#############################################################
+
+fit_zi_test <- checkpoint(ckpt_path("S3", "zitest"), {
+  gc()
+  brm(
+    bf(abundance ~ RegTime_s + mean_vvh_s + delta_vvh_s +
+         (1 + RegTime_s + mean_vvh_s + delta_vvh_s || group),
+       shape ~ (1 | group),
+       zi ~ (1 | group),
+       family = zero_inflated_negbinomial()),
+    data = data_pooled,
+    prior = prior(exponential(2), class = "sd", dpar = "shape"),
+    save_pars = save_pars(all = TRUE),
+    cores = 4, chains = 4, iter = 2000, warmup = 1000,
+    control = list(adapt_delta = 0.95, max_treedepth = 12)
+  )
+})
+
+fit_nozi_test <- checkpoint(ckpt_path("S3", "nozitest"), {
+  gc()
+  brm(
+    bf(abundance ~ RegTime_s + mean_vvh_s + delta_vvh_s +
+         (1 + RegTime_s + mean_vvh_s + delta_vvh_s || group),
+       shape ~ (1 | group),
+       family = negbinomial()),
+    data = data_pooled,
+    prior = prior(exponential(2), class = "sd", dpar = "shape"),
+    save_pars = save_pars(all = TRUE),
+    cores = 4, chains = 4, iter = 2000, warmup = 1000,
+    control = list(adapt_delta = 0.95, max_treedepth = 12)
+  )
+})
+
+cat("\n=== Zero-inflation test: NB vs ZI-NB, 13-taxon pooled abundance ===\n")
+cat("NB Rhat max:", max(rhat(fit_nozi_test), na.rm = TRUE),
+    "| ZI-NB Rhat max:", max(rhat(fit_zi_test), na.rm = TRUE), "\n")
+
+# BUG FIX (found on first run, 2026-09-04, and confirmed with a standalone
+# diagnostic after a second run failed identically even with plain PSIS-
+# LOO): moment_match=TRUE crashed with "Error: All inputs should have
+# class 'loo'." The diagnostic isolated this to loo_compare() ITSELF --
+# not moment matching, not a malformed loo object. Two independent plain
+# loo() calls both returned correctly-classed objects
+# (class = c("psis_loo","importance_sampling_loo","loo")), confirmed via
+# inherits(), and loo_compare() STILL failed on them with the identical
+# error. This points to an S3 method-dispatch conflict in this
+# environment (likely brms and loo both exporting a "loo_compare" generic,
+# with resolution landing on a stricter/default method rather than
+# loo:::loo_compare.loo), not a data or model problem. Bypassing
+# loo_compare()'s dispatch entirely: compute elpd_diff/se_diff manually
+# from the two loo objects' own $pointwise matrices, which is exactly what
+# loo_compare() does internally -- same result, no dependency on the
+# broken dispatch.
+loo_nozi <- loo(fit_nozi_test)
+loo_zi   <- loo(fit_zi_test)
+pointwise_diff <- loo_zi$pointwise[, "elpd_loo"] - loo_nozi$pointwise[, "elpd_loo"]
+elpd_diff <- sum(pointwise_diff)
+se_diff   <- sqrt(length(pointwise_diff) * stats::var(pointwise_diff))
+cat("Manual elpd_diff (ZI-NB minus NB):", elpd_diff, "| se_diff:", se_diff, "\n")
+zi_ratio <- abs(elpd_diff) / se_diff
+zi_decisive <- zi_ratio > 2
+cat(sprintf("elpd_diff=%.2f, se_diff=%.2f, ratio=%.2f, decisive=%s\n",
+            elpd_diff, se_diff, zi_ratio, zi_decisive))
+cat(if (zi_decisive) "DECISIVE -- best model wins.\n" else "NON-DECISIVE -- keep simpler (NB, no zero-inflation), consistent with 11B's precedent rule.\n")
+saveRDS(list(elpd_diff = elpd_diff, se_diff = se_diff, ratio = zi_ratio, decisive = zi_decisive),
+        file.path(out_dir, "Stage3_zitest_summary.rds"))
+rm(fit_zi_test, fit_nozi_test, loo_nozi, loo_zi); gc()
 
 #############################################################
 ## POOLED ABUNDANCE MODEL, default priors

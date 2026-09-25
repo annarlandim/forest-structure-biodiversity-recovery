@@ -43,9 +43,9 @@ resp_data   <- readRDS("Data/Processed/resp_data.RDS")
 exp_data    <- read.csv("Data/Processed/pca_indexes.csv")
 pca_ind_rec <- read.csv("Data/Processed/pca_indexes_rec.csv")
 
-resp_data$noc_insc <- resp_data$noc_insc %>%
-  mutate(across(c(abundance, raw_rich, rr_rich_mn, rr_rich_sd),
-                ~ if_else(plot %in% c("CR09", "PR29"), NA_real_, .))) # Impossible 0s turned into NA
+# not including noc_insc anymore because they have no true abundance:
+
+resp_data[["noc_insc"]] <- NULL
 
 global_rank <- exp_data %>%
   mutate(RegTime = if_else(RegTime == 55, 120, RegTime)) %>%
@@ -66,7 +66,6 @@ data_rec <- Map(function(taxon_df, taxon_name) {
     filter(!is.na(MeanIndex1))
 }, resp_data, names(resp_data))
 
-data_rec$noc_insc <- data_rec$noc_insc %>% filter(!is.na(abundance))
 
 data_pooled <- bind_rows(data_rec) %>%
   group_by(group) %>%
@@ -271,6 +270,78 @@ simp_shrinkage %>%
 ## two paths from the PLOT-LEVEL fits instead.
 #############################################################
 
+dist_var_poisson_pooled <- function(fit, resp_name) {
+  epred      <- posterior_epred(fit, resp = resp_name)
+  mu_by_draw <- rowMeans(epred)
+  log(1 + 1 / mu_by_draw)
+}
+
+dist_var_negbinomial_pooled <- function(fit, resp_name) {
+  epred      <- posterior_epred(fit, resp = resp_name)
+  mu_by_draw <- rowMeans(epred)
+  
+  draws     <- as_draws_df(fit)
+  shape_col <- paste0("b_shape_", resp_name, "_Intercept")
+  if (!shape_col %in% names(draws)) {
+    stop("shape parameter '", shape_col, "' not found — check names(draws)")
+  }
+  theta <- exp(draws[[shape_col]])
+  
+  log(1 + 1 / mu_by_draw + 1 / theta)
+}
+
+get_family_type_pooled <- function(fit, resp_name) {
+  fit$formula$forms[[resp_name]]$family$family
+}
+
+standardize_path_pooled <- function(fit, resp_name, predictor_name) {
+  draws    <- as_draws_df(fit)
+  beta_col <- paste0("b_", resp_name, "_", predictor_name)
+  if (!beta_col %in% names(draws)) return(NULL)
+  beta <- draws[[beta_col]]
+  
+  fam <- get_family_type_pooled(fit, resp_name)
+  
+  if (fam == "gaussian") {
+    beta_std <- beta / stats::sd(fit$data[[resp_name]])
+  } else {
+    epred    <- posterior_epred(fit, resp = resp_name)
+    var_eta  <- apply(log(epred), 1, stats::var)
+    var_dist <- switch(fam,
+                       "poisson"     = dist_var_poisson_pooled(fit, resp_name),
+                       "negbinomial" = dist_var_negbinomial_pooled(fit, resp_name),
+                       stop("family not handled: ", fam)
+    )
+    beta_std <- beta / sqrt(var_eta + var_dist)
+  }
+  
+  if (length(unique(round(beta_std, 12))) == 1) {
+    stop("beta_std collapsed to a constant for ", resp_name, "_", predictor_name)
+  }
+  
+  b_med <- stats::median(beta_std)
+  b_lo  <- stats::quantile(beta_std, 0.025)
+  b_hi  <- stats::quantile(beta_std, 0.975)
+  b_pd  <- max(mean(beta_std > 0), mean(beta_std < 0))
+  
+  tibble(
+    param       = paste0(resp_name, "_", predictor_name),
+    beta_std    = b_med,
+    beta_std_lo = b_lo,
+    beta_std_hi = b_hi,
+    pd          = b_pd
+  )
+}
+
+
+extract_all_paths_pooled <- function(fit, resp_name) {
+  draws      <- as_draws_df(fit)
+  b_cols     <- grep(paste0("^b_", resp_name, "_"), names(draws), value = TRUE)
+  predictors <- gsub(paste0("^b_", resp_name, "_"), "", b_cols)
+  predictors <- setdiff(predictors, "Intercept")
+  map_dfr(predictors, ~ standardize_path_pooled(fit, resp_name, .x))
+}
+
 simp_std_effects <- bind_rows(
   extract_all_paths_pooled(fit_simp_default, "abundance") %>%
     mutate(model = "simp_default", equation = "abundance"),
@@ -285,9 +356,9 @@ simp_std_effects <- bind_rows(
 print(simp_std_effects, n = Inf)
 
 # side by side with the full model
-bind_rows(pooled_std_effects, simp_std_effects) %>%
-  arrange(param, model) %>%
-  print(n = Inf)
+# bind_rows(pooled_std_effects, simp_std_effects) %>%
+#   arrange(param, model) %>%
+#   print(n = Inf)
 
 
 #############################################################
@@ -313,8 +384,8 @@ extract_bayes_r2_pooled <- function(fit, model_name) {
 }
 
 all_pooled_r2 <- bind_rows(
-  extract_bayes_r2_pooled(fit_pooled_default, "full_default"),
-  extract_bayes_r2_pooled(fit_pooled_hs,      "full_hs"),
+  # extract_bayes_r2_pooled(fit_pooled_default, "full_default"),
+  # extract_bayes_r2_pooled(fit_pooled_hs,      "full_hs"),
   extract_bayes_r2_pooled(fit_simp_default,   "simp_default"),
   extract_bayes_r2_pooled(fit_simp_hs,        "simp_hs")
 )

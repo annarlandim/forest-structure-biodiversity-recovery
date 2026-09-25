@@ -25,10 +25,22 @@
 ##   Renamed to OG_MeanIndex1/OG_DeltaIndex1 internally below purely to keep
 ##   the rest of this pipeline's variable names unchanged -- the VALUES are
 ##   the projected Rec_* scores, not a fresh old-growth-only PCA.
-## - Model per taxon: abundance ~ Mean + Delta ; raw_rich ~ Mean + Delta + abundance
+## - Model per taxon, CORRECTED 2026-09-15 (replaces the Mean+Delta-in-both-
+##   equations spec used in every prior run of this pipeline, archived at
+##   Output/OldGrowth_superseded_fullpredictors/, not deleted):
+##     abundance ~ MeanIndex1                    (DeltaIndex1 dropped)
+##     raw_rich  ~ DeltaIndex1 + mediator(abundance)   (MeanIndex1 dropped)
+##   This is a genuinely different regression for whichever predictor
+##   remains in each equation, not a formatting change -- a coefficient
+##   from a 1-predictor model is not the same number as from a 2-predictor
+##   model, so every fit in this pipeline needed a full refit, not just a
+##   filtered output table.
 ## - The mediator functional-form work (log vs raw abundance, per taxon) is
-##   UNCHANGED by this correction -- it concerns raw_rich ~ abundance only,
-##   which doesn't involve Mean/DeltaIndex1 at all.
+##   carried forward as a starting assumption -- it was based on the
+##   bivariate raw_rich~abundance screen, independent of whether Mean is
+##   also in the model -- but re-verified via convergence + calibration on
+##   the refit models below, not assumed to transfer silently (same standard
+##   applied to every other carried-over decision in this pipeline).
 ## - Taxa: 14 total, 9 taken forward here (screened via a standalone
 ##   profiling pass, not reproduced as code in this script):
 ##     - ants, bats, bees, dbtl, sbtl, f_birds, g_mmls, moths, noc_insc
@@ -57,9 +69,21 @@ options(mc.cores = 4)
 resp_data <- readRDS(here("Data/Processed/resp_data.RDS"))
 pca_og    <- read.csv(here("Data/Processed/pca_indexes_rec_og_proj.csv"))
 
-taxa_in   <- c("ants", "bats", "bees", "dbtl", "sbtl", "f_birds", "g_mmls", "moths", "noc_insc")
+taxa_in   <- c("ants", "bats", "bees", "dbtl", "sbtl", "f_birds", "g_mmls", "moths")
 taxa_excl_sparse <- c("g_birds", "trmt")
 taxa_excl_n8     <- c("frogs", "ll_art", "sdlngs")
+## noc_insc EXCLUDED (2026-09-07), same decision as VVH/Rarefied: documented
+## taxon-level fragility, not a one-off old-growth artifact. NB shape blew up
+## to a boundary value in this exact taxon/equation across three separate
+## contexts now (Rarefied/VVH pipelines' documented "unexplained bimodal
+## abundance structure -- not fixable by family or prior" finding, and now
+## old-growth's abundance model, which needed a regularizing shape prior +
+## tighter sampler just to converge at all). Investigation was mid-way
+## through a prior-sensitivity check (normal(0,20) vs normal(0,10) vs
+## gamma(2,0.5)) when this exclusion decision came in -- moot now, not
+## completed, no further action needed. Superseded fit checkpoints for
+## noc_insc kept under Output/OldGrowth/Step1_results/checkpoints/ for the
+## record but not used anywhere downstream.
 
 og_plots <- pca_og %>% filter(Treatment2 == "old-growth forest") %>%
   rename(OG_MeanIndex1 = Rec_MeanIndex1, OG_DeltaIndex1 = Rec_DeltaIndex1)
@@ -83,12 +107,12 @@ stopifnot(all(n_check$n == 17))
 # Abundance: negbinomial for all taxa taken forward (g_birds/trmt's ZINB
 # need doesn't apply -- both excluded here).
 # Richness: poisson for ants/bats/bees/dbtl/f_birds/g_mmls/sbtl,
-# negbinomial for moths/noc_insc/ll_art (ll_art excluded here).
+# negbinomial for moths (noc_insc/ll_art excluded here).
 
 abund_family <- setNames(rep("negbinomial", length(taxa_in)), taxa_in)
 rich_family  <- c(ants = "poisson", bats = "poisson", bees = "poisson",
                    dbtl = "poisson", sbtl = "poisson", f_birds = "poisson",
-                   g_mmls = "poisson", moths = "poisson", noc_insc = "negbinomial")
+                   g_mmls = "poisson", moths = "poisson")
 # moths richness: carried-over NB failed here (rhat 3.42, 17 divergences,
 # shape posterior diverging to ~1e78 -- the NB->Poisson boundary case).
 # At n=17, once abundance is conditioned on, there's no residual
@@ -155,10 +179,43 @@ cat("Screening plots saved to", screen_dir, "\n")
 ## zero calibration check
 ##############################################################################
 
+## noc_insc EXCLUDED as of 2026-09-07 (see taxa_in note above) -- the block
+## below that used to special-case its abundance fit (NB + regularizing
+## shape prior + tighter sampler, needed because plain NB's shape diverged
+## to ~1e99 with the projected predictors) is removed since fit_abund is
+## never called with "noc_insc" now. That investigation (including a
+## prior-sensitivity check that was interrupted mid-run) is preserved in
+## STATUS_TABLE.md and in the superseded checkpoints under
+## Output/OldGrowth/Step1_results/checkpoints/, for the record only.
+
+## moths abundance: with the reduced single-predictor formula (MeanIndex1
+## only), plain NB's shape parameter diverged to a boundary value (rhat
+## 1.60, 3 divergences, 997/4000 max-treedepth hits, shape range up to
+## 2.3e42) -- the same NB-shape-blowup pattern as noc_insc's abundance
+## model in the earlier full-predictor version, and moths' own richness
+## model even earlier still. var/mean ratio = 58.7 (genuine overdispersion,
+## rules out Poisson). Fixed the same way as noc_insc: regularizing prior
+## (normal(0,20), lb=0) on shape + tighter sampler (adapt_delta=0.999,
+## max_treedepth=15, iter=6000/warmup=3000). Converges genuinely (rhat
+## 1.0011, 0 divergences, 0 max-treedepth hits, ESS 6700-7500), shape
+## well-identified (median 3.57, 95% CI [1.76,6.55]), and the
+## posterior-predictive variance check passes (observed 15378 contained in
+## [6044, 79354]) -- both standards met, not just convergence. Superseded
+## plain-NB checkpoint kept as abund_moths_negbinomial_superseded.rds.
+moths_shape_prior <- prior(normal(0, 20), class = "shape", lb = 0)
+
 fit_abund <- function(taxon_name) {
   fam <- fam_fun(abund_family[[taxon_name]])
+  if (taxon_name == "moths") {
+    return(checkpoint(ckpt_path("abund", taxon_name, "negbinomial_regprior"),
+               safe_brm(bf(abundance ~ scale(OG_MeanIndex1), family = fam),
+                        data = og_data[[taxon_name]], prior = moths_shape_prior,
+                        cores = 4, chains = 4, iter = 6000, warmup = 3000,
+                        control = list(adapt_delta = 0.999, max_treedepth = 15),
+                        save_pars = save_pars(all = TRUE), refresh = 0, silent = 2)))
+  }
   checkpoint(ckpt_path("abund", taxon_name, abund_family[[taxon_name]]),
-             safe_brm(bf(abundance ~ scale(OG_MeanIndex1) + scale(OG_DeltaIndex1), family = fam),
+             safe_brm(bf(abundance ~ scale(OG_MeanIndex1), family = fam),
                       data = og_data[[taxon_name]], cores = 4, chains = 4,
                       control = list(adapt_delta = 0.95), save_pars = save_pars(all = TRUE),
                       refresh = 0, silent = 2))
@@ -186,13 +243,13 @@ fit_abund <- function(taxon_name) {
 ## dbtl, sbtl: genuine hump, not fixable by log; flagged as a limitation
 ## rather than fit as a quadratic (n=17 power concern). ants/bees/f_birds:
 ## linear-ish/ambiguous -- left on raw abundance, default-to-linear rule.
-rich_mediator_log <- c("g_mmls", "moths", "noc_insc")
+rich_mediator_log <- c("g_mmls", "moths")   # noc_insc excluded, see taxa_in note above
 
 fit_rich <- function(taxon_name) {
   fam <- fam_fun(rich_family[[taxon_name]])
   med_term <- if (taxon_name %in% rich_mediator_log) "scale(log(abundance + 1))" else "scale(abundance)"
   med_tag  <- if (taxon_name %in% rich_mediator_log) "logmediator" else rich_family[[taxon_name]]
-  form <- as.formula(paste("raw_rich ~ scale(OG_MeanIndex1) + scale(OG_DeltaIndex1) +", med_term))
+  form <- as.formula(paste("raw_rich ~ scale(OG_DeltaIndex1) +", med_term))
   checkpoint(ckpt_path("rich", taxon_name, med_tag),
              safe_brm(bf(form, family = fam),
                       data = og_data[[taxon_name]], cores = 4, chains = 4,

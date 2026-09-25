@@ -30,17 +30,21 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 # ---- Final specification per taxon (must match Scripts/OldGrowth/01_family_form_calibration.R) ----
 
-taxa_in <- c("ants", "bats", "bees", "dbtl", "sbtl", "f_birds", "g_mmls", "moths", "noc_insc")
-# excluded: 
+taxa_in <- c("ants", "bats", "bees", "dbtl", "sbtl", "f_birds", "g_mmls", "moths")
+# excluded:
 ## g_birds and termites: too sparse at n = 17 to fit meaningfully. g_birds has only 0-4 abundance values and termites 0-2.
 ## frogs, ll_art and seedlings: only 8 of the 17 old-growth plots were sampled.
+## noc_insc: excluded 2026-09-07, same decision as VVH/Rarefied -- documented
+## taxon-level distributional fragility (NB shape instability) in 3 separate
+## contexts now, not a one-off. See STATUS_TABLE.md Scope decision section.
 
 abund_ckpt <- setNames(paste0("abund_", taxa_in, "_negbinomial.rds"), taxa_in)
+abund_ckpt["moths"] <- "abund_moths_negbinomial_regprior.rds"  # see 01_family_form_calibration.R
 
 rich_family <- c(ants = "poisson", bats = "poisson", bees = "poisson",
                    dbtl = "poisson", sbtl = "poisson", f_birds = "poisson",
-                   g_mmls = "poisson", moths = "poisson", noc_insc = "negbinomial")
-rich_mediator_log <- c("g_mmls", "moths", "noc_insc")   # see 01_family_form_calibration.R
+                   g_mmls = "poisson", moths = "poisson")
+rich_mediator_log <- c("g_mmls", "moths")   # see 01_family_form_calibration.R
 rich_ckpt <- setNames(
   ifelse(taxa_in %in% rich_mediator_log,
          paste0("rich_", taxa_in, "_logmediator.rds"),
@@ -137,7 +141,7 @@ all_effects <- bind_rows(abund_effects, rich_effects) %>%
   select(taxon, equation, predictor, beta_std, beta_std_lo, beta_std_hi, pd) %>%
   arrange(match(taxon, taxa_in), equation)
 
-cat("=== Old-growth standardized path effects (all 9 taxa, both equations) ===\n")
+cat("=== Old-growth standardized path effects (all", length(taxa_in), "taxa, both equations) ===\n")
 print(as.data.frame(all_effects), digits = 3)
 
 # sanity check: fraction of pd values in the uninformative extremes (<0.55 or
