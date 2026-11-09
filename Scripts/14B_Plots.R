@@ -18,6 +18,11 @@
 #    (one row per plot; n = 45 recovery plots)
 # -------------------------------------------------------------
 plot_data <- read.csv(here("Data", "Processed", "pca_indexes_rec.csv"))
+plot_data <- plot_data %>%
+  mutate(Legacy = case_when(
+    grepl("cacao", Treatment2, ignore.case = TRUE) ~ "Cacao",
+    grepl("pasture", Treatment2, ignore.case = TRUE) ~ "Pasture"
+  ))
 og_data <- read.csv(here("Data", "Processed", "pca_indexes_rec_og_proj.csv"))
 # plot_data <- data_rec$frogs %>% distinct(R_RegTime, MeanIndex1, DeltaIndex1)  # example fallback
 
@@ -41,27 +46,28 @@ fit_struct <- readRDS(here("Output", "Models", "fit_struct_plotlevel.rds"))
 #    (on the ORIGINAL R_RegTime scale, not the scaled predictor,
 #    so the x-axis is directly interpretable)
 # -------------------------------------------------------------
-newdata <- tibble(R_RegTime = seq(min(plot_data$R_RegTime),
-                                  max(plot_data$R_RegTime),
-                                  length.out = 200))
+newdata <- expand_grid(
+  R_RegTime = seq(min(plot_data$R_RegTime), max(plot_data$R_RegTime), length.out = 200),
+  Legacy    = c("Cacao", "Pasture")
+)
 
 mean_epred <- newdata %>%
-  add_epred_draws(fit_struct, resp = "RecMeanIndex1", ndraws = 1000) %>%
-  group_by(R_RegTime) %>%
+  add_epred_draws(fit_struct, resp = "RecMeanIndex1",
+                  ndraws = 1000, re_formula = NA) %>%
+  group_by(R_RegTime, Legacy) %>%
   summarise(estimate = median(.epred),
             lower    = quantile(.epred, 0.025),
             upper    = quantile(.epred, 0.975),
-            .groups = "drop") %>%
+            .groups  = "drop") %>%
   left_join(select(plot_data, R_RegTime, RegTime), by = "R_RegTime")
 
 delta_epred <- newdata %>%
   add_epred_draws(fit_struct, resp = "RecDeltaIndex1", ndraws = 1000) %>%
-  group_by(R_RegTime) %>%
+  group_by(R_RegTime, Legacy) %>%
   summarise(estimate = median(.epred),
             lower    = quantile(.epred, 0.025),
             upper    = quantile(.epred, 0.975),
-            .groups = "drop") %>%
-  left_join(select(plot_data, R_RegTime, RegTime), by = "R_RegTime")
+            .groups = "drop") 
 
 # -------------------------------------------------------------
 # 4. Publication theme
@@ -168,14 +174,16 @@ p_mean <- ggplot() +
               fill = line_col, alpha = 0.15) +
   geom_line(data = mean_epred, aes(x = R_RegTime, y = estimate),
             colour = line_col, linewidth = 0.8) +
-  geom_point(data = plot_data, aes(x = R_RegTime, y = Rec_MeanIndex1),
-             colour = point_col, size = 1.8, alpha = 0.75, shape = 16) +
+  geom_point(data = plot_data, aes(x = R_RegTime, y = Rec_MeanIndex1, colour = Legacy),
+             size = 1.8, alpha = 0.75, shape = 16) +
   geom_point(data = og_data,
              aes(x = og_x_position, y = Rec_MeanIndex1),
              colour = og_col, size = 1.8, alpha = 0.75, shape = 17) +
   scale_x_continuous(breaks = age_breaks_thinned$R_RegTime, labels = age_breaks_thinned$RegTime) +
-  labs(x = "Recovery time (years)", y = "Amount of structure", title = "C)") +
-  theme_pub()
+  scale_color_manual(values = c("Cacao" = "#FFBD00", "Pasture" = "#390099")) +
+  labs(x = "Recovery time (years)", y = "Amount of structure", title = "a") +
+  theme_pub() +
+  theme(legend.position = c(0.08, 0.9))
 p_mean
 
 # -------------------------------------------------------------
@@ -189,23 +197,24 @@ p_delta <- ggplot() +
               fill = line_col, alpha = 0.15) +
   geom_line(data = delta_epred, aes(x = R_RegTime, y = estimate),
             colour = line_col, linewidth = 0.8, linetype = "dashed") +
-  geom_point(data = plot_data, aes(x = R_RegTime, y = Rec_DeltaIndex1),
-             colour = point_col, size = 1.8, alpha = 0.75, shape = 16) +
+  geom_point(data = plot_data, aes(x = R_RegTime, y = Rec_DeltaIndex1, colour = Legacy),
+             size = 1.8, alpha = 0.75, shape = 16) +
   geom_point(data = og_data,
              aes(x = og_x_position, y = Rec_DeltaIndex1),
              colour = og_col, size = 1.8, alpha = 0.75, shape = 17) +
   scale_x_continuous(breaks = age_breaks_thinned$R_RegTime, labels = age_breaks_thinned$RegTime) +
-  labs(x = "Recovery time (years)", y = "Structural heterogeneity", title = "D)") +
+  labs(x = "Recovery time (years)", y = "Structural heterogeneity", title = "b") +
+  scale_color_manual(values = c("Cacao" = "#FFBD00", "Pasture" = "#390099")) +
   theme_pub()
 p_delta
 
 # -------------------------------------------------------------
 # 7. Combine and export
 # -------------------------------------------------------------
-fig2 <- p_pca_mean + p_pca_delta + p_mean + p_delta + plot_layout(nrow = 2, ncol = 2)
+fig2 <- p_mean + p_delta + plot_layout(nrow = 1, ncol = 2)
 
 ggsave(here("Output", "Figures", "Figure2_structure_vs_time.svg"),
-       fig2, width = 7.2, height = 6.5, units = "in")
+       fig2, width = 7.2, height = 3.2, units = "in")
 
 fig2
 
@@ -353,12 +362,6 @@ ggsave(here("Output", "Figures", "FigureS_time_check.svg"),
 # Supplementary figure: Figure 2 separated by legacy
 # =============================================================
 
-plot_data <- plot_data %>%
-  mutate(Legacy = case_when(
-    grepl("cacao", Treatment2, ignore.case = TRUE) ~ "Cacao",
-    grepl("pasture", Treatment2, ignore.case = TRUE) ~ "Pasture"
-  ))
-
 # bf_mean_sm  <- bf(MeanIndex1  ~ scale(log(R_RegTime)) * Legacy, family = gaussian())
 # bf_delta <- bf(DeltaIndex1 ~ scale(R_RegTime) * Legacy,       family = gaussian())
 # 
@@ -395,7 +398,7 @@ p_pca_mean_sm <- ggplot() +
   scale_color_manual(values = c("Cacao" = "#FFBD00", "Pasture" = "#390099")) +
   scale_y_continuous(limits = c(-0.1, 0.3)) +
   labs(x = paste0("Amount of structure (PC1, ", round(pca_mean_rec$Vaccounted[2,1] * 100, 1), "%)"),
-       y = NULL, title = "A)", colour = "Land-use Legacy") +
+       y = NULL, title = "a", colour = "Land-use Legacy") +
   theme_pub() +
   theme(axis.text.y = element_blank(), 
         axis.ticks.y = element_blank(),
@@ -423,7 +426,7 @@ p_pca_delta_sm <- ggplot() +
   scale_color_manual(values = c("Cacao" = "#FFBD00", "Pasture" = "#390099")) +
   scale_y_continuous(limits = c(-0.1, 0.3)) +
   labs(x = paste0("Structural heterogeneity (PC1, ", round(pca_delta_rec$Vaccounted[2,1] * 100, 1), "%)"),
-       y = NULL, title = "B)") +
+       y = NULL, title = "b") +
   theme_pub() +
   theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
         axis.line.y = element_blank(),
@@ -513,8 +516,8 @@ p_delta_sm
 # -------------------------------------------------------------
 # 7. Combine and export
 # -------------------------------------------------------------
-fig_sm <- p_pca_mean_sm + p_pca_delta_sm + p_mean_sm + p_delta_sm + plot_layout(nrow = 2, ncol = 2)
+fig_sm <- p_pca_mean_sm + p_pca_delta_sm + plot_layout(nrow = 1, ncol = 2)
 fig_sm
 
-ggsave(here("Output", "Figures", "FigureSM_structure_vs_time.svg"),
-       fig_sm, width = 7.2, height = 6.5, units = "in")
+ggsave(here("Output", "Figures", "FigureSM_structure_PCAs.svg"),
+       fig_sm, width = 7.2, height = 3.2, units = "in")

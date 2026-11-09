@@ -22,7 +22,6 @@ pkgs <- c(
   "vegan", 
   "BIOMASS", # above-ground biomass calculation
   "psych", # PCAs
-  "DescTools", # Winsorize
   "brms", # SEMs
   "car", # vif to check correlation
   "GGally",
@@ -34,7 +33,9 @@ pkgs <- c(
   "svglite",
   "bayestestR",
   "flextable",
-  "officer"
+  "officer",
+  "tidyverse",
+  "cmdstanr"
   )
 
 # missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]

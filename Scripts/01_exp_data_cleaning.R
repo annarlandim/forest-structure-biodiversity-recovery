@@ -76,7 +76,7 @@ v_scl <- scl %>%
             by = "filename") %>%
   mutate(Plot_ID = if_else(Plot_ID == "PR28", "OG28", Plot_ID)) %>%   # NEW — same fix as agb (line 86)
   mutate(across(c(DSF, ISF, TSF, Opn, GapF), ~ as.numeric(gsub("%", "", .x)))) %>%
-  mutate(n_TSF = 100-TSF) %>%
+  mutate(n_TSF = 100-TSF) %>% # so that the higher the value the more complex the structure, as for the other variables
   rename(sample = Name) %>%
   select(Plot_ID, sample, TSF, n_TSF)
 
