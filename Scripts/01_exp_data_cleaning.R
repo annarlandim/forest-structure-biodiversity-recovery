@@ -1,3 +1,11 @@
+#############################################################
+## 01_exp_data_cleaning.R
+## Explanatory variables: per-plot means and dispersions (delta) of the forest-structure variables
+##
+## Input : Data/Raw/Explanatory/*.csv
+## Output: Data/Processed/exp_data.csv
+#############################################################
+
 ###############################
 ## Explanatory data cleaning ##
 ###############################
@@ -8,7 +16,7 @@
 # Raw data:
 
 ## Master file from Reassembly:
-master <- read.csv("Data/Raw/Explanatory/Ecuador Plots_Master_V2.csv")
+master <- read.csv(here("Data/Raw/Explanatory/Ecuador Plots_Master_V2.csv"))
 str(master)
 
 master <- master %>%
@@ -19,25 +27,24 @@ master <- master %>%
   mutate(Plot_ID = if_else(Plot_ID == "PR28", "OG28", Plot_ID))
 
 ## Vertical vegetation heterogeneity (Landim et al. 2026)
-vvh <- read.csv("Data/Raw/Explanatory/Plot_data_SP4_ARL.csv")[, 1:8]
+vvh <- read.csv(here("Data/Raw/Explanatory/Plot_data_SP4_ARL.csv"))[, 1:8]
 str(vvh)
 
 ## Sub-canopy light derived from Solariscope measurements (Hausmann et al. 2026)
-scl <- read.csv2("Data/Raw/Explanatory/Solariscope_All_Plots.csv")
+scl <- read.csv2(here("Data/Raw/Explanatory/Solariscope_All_Plots.csv"))
 str(scl)
 
-scl_plots <- read.csv2("Data/Raw/Explanatory/Solariscopedaten_2023.csv")
+scl_plots <- read.csv2(here("Data/Raw/Explanatory/Solariscopedaten_2023.csv"))
 str(scl_plots)
 
 ## Vertical stratification (ENL),  vegetation density (MeanFRAC) and canopy height (Ehbrecht et al. 2026)
-## took canopy height from Ehbrecht et al. 2026 because this info in Escobar et al. 2025 is used to estimate agb
-ehb <- read.csv2("Data/Raw/Explanatory/reassembly_tls_singlescan_data_all.csv")
+ehb <- read.csv2(here("Data/Raw/Explanatory/reassembly_tls_singlescan_data_all.csv"))
 str(ehb)
 
 ## Above-ground biomass (Escobar et al. 2025)
-agb_raw <- read.csv("Data/Raw/Explanatory/tree_data_measures (1).csv")
+agb_raw <- read.csv(here("Data/Raw/Explanatory/tree_data_measures (1).csv"))
 str(agb_raw)
-tree <- read.csv("Data/Raw/Explanatory/Trees.csv")
+tree <- read.csv(here("Data/Raw/Explanatory/Trees.csv"))
 str(tree)
 
 # Extracting/estimating variables
@@ -219,8 +226,6 @@ mfc[mfc$sample == "Reassembly_Ecuador__Explo_2677", "mean.frac"] <- NA
 #### Double-bounded variables (variables with both minimum and maximum values): 
                       # vvh (min = 0, max = log(n strata), so log(8) = 2.079442)
 
-### Nico suggested using empirical bounds. I decided to go case-sensitive:
-
 #### VVH: L = 0 (theoretical minimum, no vertical heterogeneity),
         # U = ln(8) ≈ 2.079 (theoretical maximum of the VVH index, fully
         # supported by empirical range of 0–2.04 across raw measurements)
@@ -388,96 +393,4 @@ ggpairs(data.frame(
 
 ## Save data
 
-# write.csv(exp_data, file = "Data/Processed/exp_data.csv", row.names = F)
-
-# png("Output/Figures/meanvvh x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(mean_vvh ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/meanscl x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(mean_scl ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/meanenl x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(mean_enl ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/meanmfc x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(mean_mfc ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/meancnh x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(mean_cnh ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/meanagb x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(mean_agb ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/meanssci x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(mean_ssci ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-
-# png("Output/Figures/deltavvh x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(delta_vvh ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/deltascl x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(delta_scl ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/deltaenl x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(delta_enl ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/deltamfc x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(delta_mfc ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/deltacnh x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(delta_cnh ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/deltaagb x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(delta_agb ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-# png("Output/Figures/deltassci x regtime.png", width = 3000, height = 2000, res = 300)
-# plot(delta_ssci ~ RegTime, data = exp_data, col = plot_colors, pch = 16)
-# dev.off()
-
-# png("Output/Figures/cors_means.png", width = 3000, height = 2000, res = 300)
-# ggpairs(data.frame(
-#   mean_vvh_t = exp_data$mean_vvh^3,
-#   mean_scl_t = exp_data$mean_scl^3,
-#   mean_enl   = exp_data$mean_enl,
-#   mean_mfc_t = exp_data$mean_mfc,
-#   mean_cnh   = exp_data$mean_cnh,
-#   mean_agb_t = exp_data$mean_agb^(1/3),
-#   mean_ssci = exp_data$mean_ssci
-# ))
-# dev.off()
- 
-# png("Output/Figures/cors_deltas.png", width = 3000, height = 2000, res = 300)
-# ggpairs(data.frame(
-#   delta_vvh_t = exp_data$delta_vvh^(1/3),
-#   delta_scl_t = exp_data$delta_scl^2,
-#   delta_enl   = exp_data$delta_enl,
-#   delta_mfc_t = exp_data$delta_mfc^(1/3),
-#   delta_cnh   = exp_data$delta_cnh,
-#   delta_agb_t = exp_data$delta_agb^(1/3),
-# delta_ssci_t = log(exp_data$delta_ssci)
-# ))
-# dev.off()
-
-# png("Output/Figures/cors_means.2.png", width = 3000, height = 2000, res = 300)
-# ggpairs(data.frame(
-#   # mean_vvh_t = exp_data$mean_vvh^3,
-#   mean_scl_t = exp_data$mean_scl^3,
-#   # mean_enl   = exp_data$mean_enl,
-#   # mean_mfc_t = exp_data$mean_mfc,
-#   mean_cnh   = exp_data$mean_cnh,
-#   mean_agb_t = exp_data$mean_agb^(1/3),
-#   mean_ssci = exp_data$mean_ssci
-# ))
-# dev.off()
-# 
-# png("Output/Figures/cors_deltas.2.png", width = 3000, height = 2000, res = 300)
-# ggpairs(data.frame(
-#   # delta_vvh_t = exp_data$delta_vvh^(1/3),
-#   delta_scl_t = exp_data$delta_scl^2,
-#   # delta_enl   = exp_data$delta_enl,
-#   # delta_mfc_t = exp_data$delta_mfc^(1/3),
-#   delta_cnh   = sqrt(exp_data$delta_cnh),
-#   delta_agb_t = exp_data$delta_agb^(1/3),
-#   delta_ssci_t = log(exp_data$delta_ssci)
-# ))
-# dev.off()
+write.csv(exp_data, file = here("Data/Processed/exp_data.csv"), row.names = F)

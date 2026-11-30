@@ -19,3 +19,5 @@ stan_tmp_bats_rerun/
 .Rhistory
 .RData
 .Rproj.user/
+# Files set aside during submission clean-up (delete manually)
+_to_delete/
